@@ -18,8 +18,14 @@ public static class AuctionEndpoints
             var highest = history.FirstOrDefault();
             return Results.Ok(new
             {
-                auction.Id, auction.Name, auction.EndTime, auction.SellerId,
-                ended, currentPrice = highest?.Amount,
+                auction.Id,
+                auction.CarId,
+                auction.SellerId,
+                auction.StartPrice,
+                auction.StartTime,
+                auction.EndTime,
+                ended,
+                currentPrice = highest?.Amount,
                 winnerId = ended ? highest?.BuyerId : null,
                 bids = history
             });
@@ -28,10 +34,10 @@ public static class AuctionEndpoints
         {
             int? sellerId = context.Session.GetInt32("UserId");
             if (sellerId is null) return Results.Unauthorized();
-            if (string.IsNullOrWhiteSpace(data.Name) || data.Name.Trim().Length > 200
-                || data.EndTime <= DateTimeOffset.UtcNow || data.EndTime.Year < 1000)
-                return Results.BadRequest(new { message = "Name (1–200 characters) and a future endTime are required." });
-            var auction = await repository.Create(data.Name.Trim(), data.EndTime, sellerId.Value);
+            if (data.CarId <= 0 || data.StartPrice < 0 || data.StartTime.Year < 1000
+     || data.EndTime <= data.StartTime || data.EndTime <= DateTimeOffset.UtcNow)
+                return Results.BadRequest(new { message = "Valid carId, startPrice, startTime and a later, future endTime are required." });
+            var auction = await repository.Create(data.CarId, sellerId.Value, data.StartPrice, data.StartTime, data.EndTime);
             return Results.Created($"/api/auctions/{auction.Id}", auction);
         });
     }

@@ -14,20 +14,20 @@ public class BidRepository(IConfiguration configuration)
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync();
         await using var command = new MySqlCommand("""
-            SELECT id, amount, time, buyer_id, auction_id FROM bids
+            SELECT id, amount, bid_time, buyer_id, auction_id FROM bids
             WHERE auction_id = @auction ORDER BY amount DESC, id;
             """, connection);
         command.Parameters.AddWithValue("@auction", auctionId);
         await using var reader = await command.ExecuteReaderAsync();
         List<Bid> bids = [];
         while (await reader.ReadAsync())
-            bids.Add(new Bid(reader.GetInt32("id"), reader.GetDecimal("amount"),
-                new DateTimeOffset(DateTime.SpecifyKind(reader.GetDateTime("time"), DateTimeKind.Utc)),
+            bids.Add(new Bid(reader.GetInt32("id"), reader.GetInt64("amount"),
+                new DateTimeOffset(DateTime.SpecifyKind(reader.GetDateTime("bid_time"), DateTimeKind.Utc)),
                 reader.GetInt32("buyer_id"), reader.GetInt32("auction_id")));
         return bids;
     }
 
-    public async Task<(Bid? Bid, string? Error, bool Found)> Create(int auctionId, decimal amount, int buyerId)
+    public async Task<(Bid? Bid, string? Error, bool Found)> Create(int auctionId, long amount, int buyerId)
     {
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync();
@@ -45,7 +45,7 @@ public class BidRepository(IConfiguration configuration)
 
         var now = DateTimeOffset.UtcNow;
         await using var insert = new MySqlCommand("""
-            INSERT INTO bids (amount, time, buyer_id, auction_id)
+            INSERT INTO bids (amount, bid_time, buyer_id, auction_id)
             VALUES (@amount, @time, @buyer, @auction);
             """, connection);
         insert.Parameters.AddWithValue("@amount", amount);
