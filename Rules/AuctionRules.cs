@@ -26,7 +26,10 @@ public static class AuctionRules
         if (start < now)
             return (null, "StartTime cannot be in the past.");
 
-        DateTimeOffset end = data.EndTime ?? default;
+        DateTimeOffset end = data.EndTime ?? start + MaximumDuration;
+        TimeSpan duration = end - start;
+        if (duration < MinimumDuration || duration > MaximumDuration)
+            return (null, "EndTime must be between 1 hour and 7 days after StartTime.");
 
         return (new ValidatedAuction(data.CarId, data.StartPrice, increment, start, end), null);
     }
