@@ -17,5 +17,17 @@ public class AuctionRulesTests
         DateTimeOffset? endTime = null)
         => new(carId, startPrice, minimumBidIncrement, startTime, endTime);
 
+    // Cykel 1, bilen måste finnas
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void Validate_RejectsInvalidCarId(int carId)
+    {
+        var (auction, error) = AuctionRules.Validate(Dto(carId: carId), Now);
+
+        Assert.Null(auction);
+        Assert.Equal("A valid carId is required.", error);
+    }
+
     // TESTERNA LÄGGS TILL HÄR
 }
