@@ -50,5 +50,34 @@ public class AuctionRulesTests
         Assert.Equal(1L, auction!.StartPrice);
     }
 
+    // Cykel 3, minsta budhöjning, standard 10 kr och minst 1 kr
+    [Fact]
+    public void Validate_UsesTenAsDefaultMinimumBidIncrement()
+    {
+        var (auction, _) = AuctionRules.Validate(Dto(minimumBidIncrement: null), Now);
+
+        Assert.Equal(10L, auction!.MinimumBidIncrement);
+    }
+
+    [Theory]
+    [InlineData(0L)]
+    [InlineData(-5L)]
+    public void Validate_RejectsMinimumBidIncrementBelowOne(long increment)
+    {
+        var (auction, error) = AuctionRules.Validate(Dto(minimumBidIncrement: increment), Now);
+
+        Assert.Null(auction);
+        Assert.Equal("MinimumBidIncrement must be at least 1.", error);
+    }
+
+    [Fact]
+    public void Validate_AcceptsMinimumBidIncrementOfOne()
+    {
+        var (auction, error) = AuctionRules.Validate(Dto(minimumBidIncrement: 1), Now);
+
+        Assert.Null(error);
+        Assert.Equal(1L, auction!.MinimumBidIncrement);
+    }
+
     // TESTERNA LÄGGS TILL HÄR
 }
