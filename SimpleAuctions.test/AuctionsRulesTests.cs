@@ -105,5 +105,43 @@ public class AuctionRulesTests
         Assert.Null(error);
     }
 
+    // Cykel 5, sluttid mellan 1 timme och 7 dagar, standard 7 dagar
+    [Fact]
+    public void Validate_UsesSevenDaysAsDefaultDuration_WhenEndTimeIsMissing()
+    {
+        var start = Now.AddHours(2);
+
+        var (auction, _) = AuctionRules.Validate(Dto(startTime: start, endTime: null), Now);
+
+        Assert.Equal(start.AddDays(7), auction!.EndTime);
+    }
+
+    [Theory]
+    [InlineData(3599)]    // 1 sekund kortare än 1 timme
+    [InlineData(604801)]  // 1 sekund längre än 7 dagar
+    [InlineData(0)]       // slutar samtidigt som den startar
+    [InlineData(-3600)]   // slutar före start
+    public void Validate_RejectsEndTimeOutsideOneHourToSevenDays(int seconds)
+    {
+        var (auction, error) = AuctionRules.Validate(
+            Dto(startTime: Now, endTime: Now.AddSeconds(seconds)), Now);
+
+        Assert.Null(auction);
+        Assert.Equal("EndTime must be between 1 hour and 7 days after StartTime.", error);
+    }
+
+    [Theory]
+    [InlineData(3600)]    // exakt 1 timme
+    [InlineData(259200)]  // 3 dagar
+    [InlineData(604800)]  // exakt 7 dagar
+    public void Validate_AcceptsEndTimeBetweenOneHourAndSevenDays(int seconds)
+    {
+        var (auction, error) = AuctionRules.Validate(
+            Dto(startTime: Now, endTime: Now.AddSeconds(seconds)), Now);
+
+        Assert.Null(error);
+        Assert.Equal(Now.AddSeconds(seconds), auction!.EndTime);
+    }
+
     // TESTERNA LÄGGS TILL HÄR
 }
