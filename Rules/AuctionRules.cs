@@ -18,7 +18,10 @@ public static class AuctionRules
         if (data.StartPrice < 1)
             return (null, "StartPrice must be at least 1.");
 
-        long increment = data.MinimumBidIncrement ?? 0;
+        long increment = data.MinimumBidIncrement ?? DefaultMinimumBidIncrement;
+        if (increment < 1)
+            return (null, "MinimumBidIncrement must be at least 1.");
+
         DateTimeOffset start = data.StartTime ?? default;
         DateTimeOffset end = data.EndTime ?? default;
 
