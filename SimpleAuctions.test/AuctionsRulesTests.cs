@@ -29,5 +29,26 @@ public class AuctionRulesTests
         Assert.Equal("A valid carId is required.", error);
     }
 
+    // Cykel 2, startpris minst 1 kr
+    [Theory]
+    [InlineData(0L)]
+    [InlineData(-100L)]
+    public void Validate_RejectsStartPriceBelowOne(long startPrice)
+    {
+        var (auction, error) = AuctionRules.Validate(Dto(startPrice: startPrice), Now);
+
+        Assert.Null(auction);
+        Assert.Equal("StartPrice must be at least 1.", error);
+    }
+
+    [Fact]
+    public void Validate_AcceptsStartPriceOfOne()
+    {
+        var (auction, error) = AuctionRules.Validate(Dto(startPrice: 1), Now);
+
+        Assert.Null(error);
+        Assert.Equal(1L, auction!.StartPrice);
+    }
+
     // TESTERNA LÄGGS TILL HÄR
 }
