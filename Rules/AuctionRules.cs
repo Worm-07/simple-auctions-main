@@ -22,7 +22,10 @@ public static class AuctionRules
         if (increment < 1)
             return (null, "MinimumBidIncrement must be at least 1.");
 
-        DateTimeOffset start = data.StartTime ?? default;
+        DateTimeOffset start = data.StartTime ?? now;
+        if (start < now)
+            return (null, "StartTime cannot be in the past.");
+
         DateTimeOffset end = data.EndTime ?? default;
 
         return (new ValidatedAuction(data.CarId, data.StartPrice, increment, start, end), null);
