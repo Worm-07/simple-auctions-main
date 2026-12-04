@@ -143,5 +143,18 @@ public class AuctionRulesTests
         Assert.Equal(Now.AddSeconds(seconds), auction!.EndTime);
     }
 
+    // Cykel 6, alla tider sparas i UTC
+    [Fact]
+    public void Validate_ConvertsTimesToUtc()
+    {
+        var swedishTime = new DateTimeOffset(2030, 1, 2, 13, 0, 0, TimeSpan.FromHours(1));
+
+        var (auction, _) = AuctionRules.Validate(Dto(startTime: swedishTime), Now);
+
+        Assert.Equal(TimeSpan.Zero, auction!.StartTime.Offset);
+        Assert.Equal(TimeSpan.Zero, auction.EndTime.Offset);
+        Assert.Equal(new DateTimeOffset(2030, 1, 2, 12, 0, 0, TimeSpan.Zero), auction.StartTime);
+    }
+
     // TESTERNA LÄGGS TILL HÄR
 }
