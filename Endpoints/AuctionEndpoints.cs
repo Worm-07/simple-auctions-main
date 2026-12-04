@@ -23,6 +23,7 @@ public static class AuctionEndpoints
                 auction.CarId,
                 auction.SellerId,
                 auction.StartPrice,
+                auction.MinimumBidIncrement,
                 auction.StartTime,
                 auction.EndTime,
                 ended,
@@ -38,7 +39,7 @@ public static class AuctionEndpoints
             var (validated, error) = AuctionRules.Validate(data, clock.GetUtcNow());
             if (validated is null) return Results.BadRequest(new { message = error });
             var auction = await repository.Create(validated.CarId, sellerId.Value, validated.StartPrice,
-                validated.StartTime, validated.EndTime);
+                validated.MinimumBidIncrement, validated.StartTime, validated.EndTime);
             return Results.Created($"/api/auctions/{auction.Id}", auction);
         });
     }
