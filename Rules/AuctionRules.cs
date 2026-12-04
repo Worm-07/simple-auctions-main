@@ -1,0 +1,22 @@
+using SimpleAuctions.DTOs;
+
+namespace SimpleAuctions.Rules;
+
+public record ValidatedAuction(int CarId, long StartPrice, long MinimumBidIncrement,
+    DateTimeOffset StartTime, DateTimeOffset EndTime);
+
+public static class AuctionRules
+{
+    public const long DefaultMinimumBidIncrement = 10;
+    public static readonly TimeSpan MinimumDuration = TimeSpan.FromHours(1);
+    public static readonly TimeSpan MaximumDuration = TimeSpan.FromDays(7);
+
+    public static (ValidatedAuction? Auction, string? Error) Validate(CreateAuctionDto data, DateTimeOffset now)
+    {
+        long increment = data.MinimumBidIncrement ?? 0;
+        DateTimeOffset start = data.StartTime ?? default;
+        DateTimeOffset end = data.EndTime ?? default;
+
+        return (new ValidatedAuction(data.CarId, data.StartPrice, increment, start, end), null);
+    }
+}

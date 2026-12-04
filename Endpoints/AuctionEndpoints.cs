@@ -1,5 +1,6 @@
 using SimpleAuctions.DTOs;
 using SimpleAuctions.Repositories;
+using SimpleAuctions.Rules;
 
 namespace SimpleAuctions.Endpoints;
 
@@ -9,12 +10,12 @@ public static class AuctionEndpoints
     {
         var group = app.MapGroup("/api/auctions");
         group.MapGet("", async (AuctionRepository repository) => Results.Ok(await repository.GetAll()));
-        group.MapGet("/{id:int}", async (int id, AuctionRepository auctions, BidRepository bids) =>
+        group.MapGet("/{id:int}", async (int id, AuctionRepository auctions, BidRepository bids, TimeProvider clock) =>
         {
             var auction = await auctions.GetById(id);
             if (auction is null) return Results.NotFound();
             var history = await bids.GetByAuction(id);
-            bool ended = DateTimeOffset.UtcNow >= auction.EndTime;
+            bool ended = clock.GetUtcNow() >= auction.EndTime;
             var highest = history.FirstOrDefault();
             return Results.Ok(new
             {
@@ -30,14 +31,14 @@ public static class AuctionEndpoints
                 bids = history
             });
         });
-        group.MapPost("", async (CreateAuctionDto data, HttpContext context, AuctionRepository repository) =>
+        group.MapPost("", async (CreateAuctionDto data, HttpContext context, AuctionRepository repository, TimeProvider clock) =>
         {
             int? sellerId = context.Session.GetInt32("UserId");
             if (sellerId is null) return Results.Unauthorized();
-            if (data.CarId <= 0 || data.StartPrice < 0 || data.StartTime.Year < 1000
-     || data.EndTime <= data.StartTime || data.EndTime <= DateTimeOffset.UtcNow)
-                return Results.BadRequest(new { message = "Valid carId, startPrice, startTime and a later, future endTime are required." });
-            var auction = await repository.Create(data.CarId, sellerId.Value, data.StartPrice, data.StartTime, data.EndTime);
+            var (validated, error) = AuctionRules.Validate(data, clock.GetUtcNow());
+            if (validated is null) return Results.BadRequest(new { message = error });
+            var auction = await repository.Create(validated.CarId, sellerId.Value, validated.StartPrice,
+                validated.StartTime, validated.EndTime);
             return Results.Created($"/api/auctions/{auction.Id}", auction);
         });
     }
