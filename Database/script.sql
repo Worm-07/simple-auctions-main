@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS auctions (
     car_id INT NOT NULL,
     seller_id INT NOT NULL,
     start_price BIGINT NOT NULL,
+    minimum_bid_increment BIGINT NOT NULL DEFAULT 10,
     current_bid BIGINT,
     start_time DATETIME(6) NOT NULL COMMENT 'UTC',
     end_time DATETIME(6) NOT NULL COMMENT 'UTC',
