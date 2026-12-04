@@ -15,6 +15,8 @@ public static class AuctionRules
     {
         if (data.CarId <= 0)
             return (null, "A valid carId is required.");
+        if (data.StartPrice < 1)
+            return (null, "StartPrice must be at least 1.");
 
         long increment = data.MinimumBidIncrement ?? 0;
         DateTimeOffset start = data.StartTime ?? default;
