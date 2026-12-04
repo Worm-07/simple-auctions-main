@@ -4,21 +4,27 @@ namespace SimpleAuctions.Tests;
 
 public class BidRulesTests
 {
-    [Theory]
-    [InlineData(1L)]
-    [InlineData(100L)]
-    [InlineData(150000L)]
-    public void Validate_ReturnsNull_WhenAmountIsPositive(long amount)
+    [Fact]
+    public void Validate_BidLowerThanStartPrice_ReturnsError()
     {
-        Assert.Null(BidRules.Validate(amount));
+        //Arrange
+        long startPrice = 1000;
+        long bid = 500;
+
+        //Act
+        var result = BidRules.Validate(bid, startPrice);
+
+        //Assert
+        Assert.NotNull(result);
     }
 
     [Theory]
-    [InlineData(0L)]
-    [InlineData(-1L)]
-    [InlineData(-100L)]
-    public void Validate_ReturnsError_WhenAmountIsZeroOrNegative(long amount)
+    [InlineData(5000)]
+    [InlineData(1000)]
+    public void Validate_BidAtOrAboveStartPrice_ReturnsNull(long bid)
     {
-        Assert.Equal("Amount must be greater than zero.", BidRules.Validate(amount));
+        var result = BidRules.Validate(bid, 1000);
+
+        Assert.Null(result);
     }
 }

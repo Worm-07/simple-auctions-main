@@ -31,15 +31,17 @@ public class BidRepository(IConfiguration configuration)
     {
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync();
+        long startPrice;
         await using (var command = new MySqlCommand(
-            "SELECT id FROM auctions WHERE id = @id;", connection))
+            "SELECT start_price FROM auctions WHERE id = @id;", connection))
         {
             command.Parameters.AddWithValue("@id", auctionId);
-            if (await command.ExecuteScalarAsync() is null)
+            if (await command.ExecuteScalarAsync() is not { } result)
                 return (null, "Auction not found.", false);
+            startPrice = Convert.ToInt64(result);
         }
 
-        string? error = BidRules.Validate(amount);
+        string? error = BidRules.Validate(amount, startPrice);
         if (error is not null)
             return (null, error, true);
 
