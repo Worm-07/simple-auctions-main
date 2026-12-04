@@ -31,6 +31,7 @@ public static class AuctionRules
         if (duration < MinimumDuration || duration > MaximumDuration)
             return (null, "EndTime must be between 1 hour and 7 days after StartTime.");
 
-        return (new ValidatedAuction(data.CarId, data.StartPrice, increment, start, end), null);
+        return (new ValidatedAuction(data.CarId, data.StartPrice, increment,
+            start.ToUniversalTime(), end.ToUniversalTime()), null);
     }
 }
