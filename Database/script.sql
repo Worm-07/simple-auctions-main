@@ -7,7 +7,9 @@ CREATE TABLE IF NOT EXISTS users (
     first_name VARCHAR(100) NOT NULL,
     last_name VARCHAR(100) NOT NULL,
     email VARCHAR(254) NOT NULL UNIQUE,
-    password_hash VARCHAR(512) NOT NULL
+    password_hash VARCHAR(512) NOT NULL,
+    is_admin BOOLEAN NOT NULL DEFAULT FALSE,
+    is_blocked BOOLEAN NOT NULL DEFAULT FALSE
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS cars (
@@ -27,7 +29,9 @@ CREATE TABLE IF NOT EXISTS auctions (
     id INT AUTO_INCREMENT PRIMARY KEY,
     car_id INT NOT NULL,
     seller_id INT NOT NULL,
+    description VARCHAR(2000) NOT NULL,
     start_price BIGINT NOT NULL,
+    min_bid_increment BIGINT NOT NULL DEFAULT 10,
     current_bid BIGINT,
     start_time DATETIME(6) NOT NULL COMMENT 'UTC',
     end_time DATETIME(6) NOT NULL COMMENT 'UTC',
