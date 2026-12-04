@@ -13,6 +13,9 @@ public static class AuctionRules
 
     public static (ValidatedAuction? Auction, string? Error) Validate(CreateAuctionDto data, DateTimeOffset now)
     {
+        if (data.CarId <= 0)
+            return (null, "A valid carId is required.");
+
         long increment = data.MinimumBidIncrement ?? 0;
         DateTimeOffset start = data.StartTime ?? default;
         DateTimeOffset end = data.EndTime ?? default;
