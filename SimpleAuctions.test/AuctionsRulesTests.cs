@@ -79,5 +79,31 @@ public class AuctionRulesTests
         Assert.Equal(1L, auction!.MinimumBidIncrement);
     }
 
+    // Cykel 4, starttid, standard nu och inte bakåt i tiden
+    [Fact]
+    public void Validate_UsesNowAsStartTime_WhenStartTimeIsMissing()
+    {
+        var (auction, _) = AuctionRules.Validate(Dto(startTime: null), Now);
+
+        Assert.Equal(Now, auction!.StartTime);
+    }
+
+    [Fact]
+    public void Validate_RejectsStartTimeInThePast()
+    {
+        var (auction, error) = AuctionRules.Validate(Dto(startTime: Now.AddSeconds(-1)), Now);
+
+        Assert.Null(auction);
+        Assert.Equal("StartTime cannot be in the past.", error);
+    }
+
+    [Fact]
+    public void Validate_AcceptsStartTimeExactlyNow()
+    {
+        var (_, error) = AuctionRules.Validate(Dto(startTime: Now), Now);
+
+        Assert.Null(error);
+    }
+
     // TESTERNA LÄGGS TILL HÄR
 }
