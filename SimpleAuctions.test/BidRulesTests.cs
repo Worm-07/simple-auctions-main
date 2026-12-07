@@ -18,6 +18,18 @@ public class BidRulesTests
         Assert.NotNull(result);
     }
 
+    [Fact]
+    public void Validate_MinimumBidIncrement()
+    {
+        long Currentbid = 500;
+        long minimumBidIncrement = 200;
+        long bid = 700;
+
+        var result = BidRules.ValidateIncrement(bid, Currentbid, minimumBidIncrement);
+
+        Assert.NotNull(result);
+    }
+
     [Theory]
     [InlineData(5000)]
     [InlineData(1000)]
@@ -28,3 +40,4 @@ public class BidRulesTests
         Assert.Null(result);
     }
 }
+

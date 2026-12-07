@@ -31,14 +31,24 @@ public class BidRepository(IConfiguration configuration)
     {
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync();
+        await using var transaction = await connection.BeginTransactionAsync();
+
         long startPrice;
-        await using (var command = new MySqlCommand(
-            "SELECT start_price FROM auctions WHERE id = @id;", connection))
+        long minimumBidIncrement;
+        long? currentBid;
+        await using (var command = new MySqlCommand("""
+        SELECT start_price, minimum_bid_increment, current_bid FROM auctions WHERE id = @id;
+        """, connection, transaction))
         {
             command.Parameters.AddWithValue("@id", auctionId);
-            if (await command.ExecuteScalarAsync() is not { } result)
+            await using var reader = await command.ExecuteReaderAsync();
+            if (!await reader.ReadAsync())
                 return (null, "Auction not found.", false);
-            startPrice = Convert.ToInt64(result);
+            startPrice = reader.GetInt64("start_price");
+            minimumBidIncrement = reader.GetInt64("minimum_bid_increment");
+            currentBid = reader.IsDBNull(reader.GetOrdinal("current_bid"))
+            ? null
+            : reader.GetInt64("current_bid");
         }
 
         string? error = BidRules.Validate(amount, startPrice);
