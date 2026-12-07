@@ -31,7 +31,7 @@ CREATE TABLE IF NOT EXISTS auctions (
     seller_id INT NOT NULL,
     description VARCHAR(2000) NOT NULL,
     start_price BIGINT NOT NULL,
-    min_bid_increment BIGINT NOT NULL DEFAULT 10,
+    minimum_bid_increment BIGINT NOT NULL DEFAULT 10,
     current_bid BIGINT,
     start_time DATETIME(6) NOT NULL COMMENT 'UTC',
     end_time DATETIME(6) NOT NULL COMMENT 'UTC',
