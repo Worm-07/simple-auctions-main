@@ -1,0 +1,31 @@
+using System.Text.RegularExpressions;
+using SimpleAuctions.DTOs;
+
+namespace SimpleAuctions.Rules;
+
+public record ValidatedCar(string Brand, string Model, int Year, int Mileage, string FuelType,
+    string Transmission, int HorsePower, string? Color, string RegNumber);
+
+public static class CarRules
+{
+    public const int FirstCarYear = 1886;
+    public static readonly string[] FuelTypes = ["Bensin", "Diesel", "El", "Hybrid", "Laddhybrid", "Gas"];
+    public static readonly string[] Transmissions = ["Manuell", "Automat"];
+    private static readonly Regex RegNumberFormat = new("^[A-Z]{3}[0-9]{2}[A-Z0-9]$");
+
+    public static (ValidatedCar? Car, string? Error) Validate(CreateCarDto? data, DateTimeOffset now)
+    {
+        if (data is null)
+            return (null, "Car details are required.");
+
+        string brand = data.Brand ?? "";
+        string model = data.Model ?? "";
+        string regNumber = data.RegNumber ?? "";
+        string fuelType = data.FuelType ?? "";
+        string transmission = data.Transmission ?? "";
+        string? color = data.Color;
+
+        return (new ValidatedCar(brand, model, data.Year, data.Mileage, fuelType,
+            transmission, data.HorsePower, color, regNumber), null);
+    }
+}
