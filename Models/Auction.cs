@@ -1,4 +1,4 @@
 namespace SimpleAuctions.Models;
 
-public record Auction(int Id, int CarId, int SellerId, long StartPrice, long? CurrentBid,
-    DateTimeOffset StartTime, DateTimeOffset EndTime);
+public record Auction(int Id, int CarId, int SellerId, long StartPrice, long MinimumBidIncrement,
+    long? CurrentBid, DateTimeOffset StartTime, DateTimeOffset EndTime);

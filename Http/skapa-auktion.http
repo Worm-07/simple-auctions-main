@@ -1,0 +1,50 @@
+### Registrera
+POST http://localhost:5000/api/users
+Content-Type: application/json
+
+{ "firstName": "Test", "lastName": "Säljare", "email": "saljare@example.test", "password": "DemoPassword123!" }
+
+### Logga in
+POST http://localhost:5000/api/auth/login
+Content-Type: application/json
+
+{ "email": "saljare@example.test", "password": "DemoPassword123!" }
+
+### Giltig auktion med alla fält, förväntat 201
+POST http://localhost:5000/api/auctions
+Content-Type: application/json
+
+{ "carId": 1, "startPrice": 50000, "minimumBidIncrement": 500, "startTime": "2030-01-01T12:00:00Z", "endTime": "2030-01-03T12:00:00Z" }
+
+### Bara obligatoriska fält, förväntat 201 med start nu, slut om 7 dagar och höjning 10
+POST http://localhost:5000/api/auctions
+Content-Type: application/json
+
+{ "carId": 1, "startPrice": 50000 }
+
+### Starttid bakåt i tiden, förväntat 400
+POST http://localhost:5000/api/auctions
+Content-Type: application/json
+
+{ "carId": 1, "startPrice": 50000, "startTime": "2020-01-01T12:00:00Z" }
+
+### Auktion på 30 minuter, förväntat 400
+POST http://localhost:5000/api/auctions
+Content-Type: application/json
+
+{ "carId": 1, "startPrice": 50000, "startTime": "2030-01-01T12:00:00Z", "endTime": "2030-01-01T12:30:00Z" }
+
+### Startpris 0, förväntat 400
+POST http://localhost:5000/api/auctions
+Content-Type: application/json
+
+{ "carId": 1, "startPrice": 0 }
+
+### Logga ut
+DELETE http://localhost:5000/api/auth/login
+
+### Skapa auktion utloggad, förväntat 401
+POST http://localhost:5000/api/auctions
+Content-Type: application/json
+
+{ "carId": 1, "startPrice": 50000 }
