@@ -21,5 +21,36 @@ public class CarRulesTests
         string? regNumber = "ABC123")
         => new(brand, model, year, mileage, fuelType, transmission, horsePower, color, regNumber);
 
+    [Fact]
+    public void Validate_RejectsMissingCar()
+    {
+        var (car, error) = CarRules.Validate(null, Now);
+
+        Assert.Null(car);
+        Assert.Equal("Car details are required.", error);
+    }
+
+    [Theory]
+    [InlineData("", "V70")]
+    [InlineData("   ", "V70")]
+    [InlineData(null, "V70")]
+    [InlineData("Volvo", "")]
+    public void Validate_RejectsMissingBrandOrModel(string? brand, string model)
+    {
+        var (car, error) = CarRules.Validate(Car(brand: brand, model: model), Now);
+
+        Assert.Null(car);
+        Assert.Equal("Brand and model are required.", error);
+    }
+
+    [Fact]
+    public void Validate_TrimsBrandAndModel()
+    {
+        var (car, _) = CarRules.Validate(Car(brand: " Volvo ", model: " V70 "), Now);
+
+        Assert.Equal("Volvo", car!.Brand);
+        Assert.Equal("V70", car.Model);
+    }
+
     // TESTERNA LÄGGS TILL HÄR
 }
