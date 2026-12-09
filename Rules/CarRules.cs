@@ -25,6 +25,12 @@ public static class CarRules
         string transmission = data.Transmission ?? "";
         string? color = data.Color;
 
+        // Cykel 1, märke och modell måste finnas
+        brand = brand.Trim();
+        model = model.Trim();
+        if (brand.Length == 0 || model.Length == 0)
+            return (null, "Brand and model are required.");
+
         return (new ValidatedCar(brand, model, data.Year, data.Mileage, fuelType,
             transmission, data.HorsePower, color, regNumber), null);
     }
