@@ -21,6 +21,7 @@ public class CarRulesTests
         string? regNumber = "ABC123")
         => new(brand, model, year, mileage, fuelType, transmission, horsePower, color, regNumber);
 
+    // Cykel 1, märke och modell måste finnas
     [Fact]
     public void Validate_RejectsMissingCar()
     {
@@ -50,6 +51,19 @@ public class CarRulesTests
 
         Assert.Equal("Volvo", car!.Brand);
         Assert.Equal("V70", car.Model);
+    }
+
+    // Cykel 2, registreringsnumret sparas med versaler utan mellanslag
+    [Theory]
+    [InlineData("abc 123")]
+    [InlineData("ABC123")]
+    [InlineData(" abc123 ")]
+    [InlineData("AbC 1 23")]
+    public void Validate_NormalizesRegNumber(string regNumber)
+    {
+        var (car, _) = CarRules.Validate(Car(regNumber: regNumber), Now);
+
+        Assert.Equal("ABC123", car!.RegNumber);
     }
 
     // TESTERNA LÄGGS TILL HÄR
