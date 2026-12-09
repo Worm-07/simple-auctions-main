@@ -31,6 +31,9 @@ public static class CarRules
         if (brand.Length == 0 || model.Length == 0)
             return (null, "Brand and model are required.");
 
+        // Cykel 2, registreringsnumret sparas med versaler utan mellanslag
+        regNumber = regNumber.Replace(" ", "").ToUpperInvariant();
+
         return (new ValidatedCar(brand, model, data.Year, data.Mileage, fuelType,
             transmission, data.HorsePower, color, regNumber), null);
     }
