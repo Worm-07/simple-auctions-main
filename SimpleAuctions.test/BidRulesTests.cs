@@ -23,11 +23,50 @@ public class BidRulesTests
     {
         long Currentbid = 500;
         long minimumBidIncrement = 200;
-        long bid = 700;
+        long bid = 699;
 
         var result = BidRules.ValidateIncrement(bid, Currentbid, minimumBidIncrement);
 
         Assert.NotNull(result);
+    }
+
+    [Fact]
+    public void ValidateIncrement_ExactMinimumIncrease_ReturnsNull()
+    {
+        var result = BidRules.ValidateIncrement(700, 500, 200);
+
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public void IsOpen_ExactlyAtEndTime_ReturnsFalse()
+    {
+        var start = new DateTimeOffset(2026, 1, 1, 11, 0, 0, TimeSpan.Zero);
+        var end = start.AddHours(1);
+
+        var result = BidRules.IsOpen(start, end, end);
+
+        Assert.False(result);
+    }
+
+    [Fact]
+    public void IsOpen_ExactlyAtStartTime_ReturnsTrue()
+    {
+        var start = new DateTimeOffset(2026, 1, 1, 11, 0, 0, TimeSpan.Zero);
+
+        var result = BidRules.IsOpen(start, start.AddHours(1), start);
+
+        Assert.True(result);
+    }
+
+    [Fact]
+    public void IsOpen_BeforeStartTime_ReturnsFalse()
+    {
+        var start = new DateTimeOffset(2026, 1, 1, 11, 0, 0, TimeSpan.Zero);
+
+        var result = BidRules.IsOpen(start, start.AddHours(1), start.AddSeconds(-1));
+
+        Assert.False(result);
     }
 
     [Theory]

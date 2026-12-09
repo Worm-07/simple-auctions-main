@@ -10,8 +10,13 @@ public static class BidRules
     }
     public static string? ValidateIncrement(long amount, long currentbid, long minimumBidIncrement)
     {
-        if (amount <= currentbid + minimumBidIncrement)
+        if (amount < currentbid + minimumBidIncrement)
             return "Your bid must exceed the current bid by at least the minimum increment";
         return null;
+    }
+
+    public static bool IsOpen(DateTimeOffset startTime, DateTimeOffset endTime, DateTimeOffset now)
+    {
+        return now >= startTime && now < endTime;
     }
 }

@@ -37,7 +37,7 @@ public class BidRepository(IConfiguration configuration)
         long minimumBidIncrement;
         long? currentBid;
         await using (var command = new MySqlCommand("""
-        SELECT start_price, minimum_bid_increment, current_bid FROM auctions WHERE id = @id;
+        SELECT start_price, minimum_bid_increment, current_bid FROM auctions WHERE id = @id FOR UPDATE;
         """, connection, transaction))
         {
             command.Parameters.AddWithValue("@id", auctionId);
@@ -51,7 +51,9 @@ public class BidRepository(IConfiguration configuration)
             : reader.GetInt64("current_bid");
         }
 
-        string? error = BidRules.Validate(amount, startPrice);
+        string? error = currentBid is null
+        ? BidRules.Validate(amount, startPrice)
+        : BidRules.ValidateIncrement(amount, currentBid.Value, minimumBidIncrement);
         if (error is not null)
             return (null, error, true);
 
@@ -59,12 +61,21 @@ public class BidRepository(IConfiguration configuration)
         await using var insert = new MySqlCommand("""
             INSERT INTO bids (amount, bid_time, buyer_id, auction_id)
             VALUES (@amount, @time, @buyer, @auction);
-            """, connection);
+            """, connection, transaction);
         insert.Parameters.AddWithValue("@amount", amount);
         insert.Parameters.AddWithValue("@time", now.UtcDateTime);
         insert.Parameters.AddWithValue("@buyer", buyerId);
         insert.Parameters.AddWithValue("@auction", auctionId);
         await insert.ExecuteNonQueryAsync();
+
+        await using var update = new MySqlCommand(
+               "UPDATE auctions SET current_bid = @amount WHERE id = @id;", connection, transaction);
+        update.Parameters.AddWithValue("@amount", amount);
+        update.Parameters.AddWithValue("@id", auctionId);
+        await update.ExecuteNonQueryAsync();
+
+        await transaction.CommitAsync();
+
         var bid = new Bid(checked((int)insert.LastInsertedId), amount, now, buyerId, auctionId);
         return (bid, null, true);
     }
