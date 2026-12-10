@@ -8,6 +8,7 @@ public record ValidatedAuction(int CarId, long StartPrice, long MinimumBidIncrem
 public static class AuctionRules
 {
     public const long DefaultMinimumBidIncrement = 10;
+    public const long MaxAmount = 10_000_000;
     public static readonly TimeSpan MinimumDuration = TimeSpan.FromHours(1);
     public static readonly TimeSpan MaximumDuration = TimeSpan.FromDays(7);
     public static readonly TimeSpan StartTimeTolerance = TimeSpan.FromMinutes(1);
@@ -16,12 +17,12 @@ public static class AuctionRules
     {
         if (data.CarId <= 0)
             return (null, "A valid carId is required.");
-        if (data.StartPrice < 1)
-            return (null, "StartPrice must be at least 1.");
+        if (data.StartPrice < 1 || data.StartPrice > MaxAmount)
+            return (null, "StartPrice must be between 1 and 10000000.");
 
         long increment = data.MinimumBidIncrement ?? DefaultMinimumBidIncrement;
-        if (increment < 1)
-            return (null, "MinimumBidIncrement must be at least 1.");
+        if (increment < 1 || increment > MaxAmount)
+            return (null, "MinimumBidIncrement must be between 1 and 10000000.");
 
         DateTimeOffset start = data.StartTime ?? now;
         if (start < now - StartTimeTolerance)
