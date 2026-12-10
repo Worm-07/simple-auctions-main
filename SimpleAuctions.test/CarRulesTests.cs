@@ -209,5 +209,26 @@ public class CarRulesTests
         Assert.Equal("Transmission must be Manuell or Automat.", error);
     }
 
+    // Cykel 7, färg är valfri
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Validate_StoresMissingColorAsNull(string? color)
+    {
+        var (car, error) = CarRules.Validate(Car(color: color), Now);
+
+        Assert.Null(error);
+        Assert.Null(car!.Color);
+    }
+
+    [Fact]
+    public void Validate_TrimsColor()
+    {
+        var (car, _) = CarRules.Validate(Car(color: " Svart "), Now);
+
+        Assert.Equal("Svart", car!.Color);
+    }
+
     // TESTERNA LÄGGS TILL HÄR
 }
