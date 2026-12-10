@@ -65,5 +65,34 @@ public class AuctionCreationServiceTests
         await auctions.Received(1).Create(Arg.Is(42), Arg.Is(1), Arg.Any<ValidatedAuction>());
     }
 
+    // Cykel 13, befintlig bil återanvänds, eller 409 om den redan är i en aktiv auktion
+    [Fact]
+    public async Task Create_ReusesExistingCar_WhenItHasNoActiveAuction()
+    {
+        var existing = new Car(5, "Volvo", "V70", 2012, 15000, "Diesel", "Automat", 181, "Svart", "ABC123");
+        cars.FindByRegNumber("ABC123").Returns(Task.FromResult<Car?>(existing));
+        auctions.HasActiveAuctionForCar(5, Now).Returns(Task.FromResult(false));
+
+        var result = await service.Create(Dto(), sellerId: 1);
+
+        Assert.Equal(CreateAuctionStatus.Created, result.Status);
+        await cars.DidNotReceiveWithAnyArgs().Create(default!);
+        await auctions.Received(1).Create(Arg.Is(5), Arg.Is(1), Arg.Any<ValidatedAuction>());
+    }
+
+    [Fact]
+    public async Task Create_ReturnsConflict_WhenCarAlreadyHasActiveAuction()
+    {
+        var existing = new Car(5, "Volvo", "V70", 2012, 15000, "Diesel", "Automat", 181, "Svart", "ABC123");
+        cars.FindByRegNumber("ABC123").Returns(Task.FromResult<Car?>(existing));
+        auctions.HasActiveAuctionForCar(5, Now).Returns(Task.FromResult(true));
+
+        var result = await service.Create(Dto(), sellerId: 1);
+
+        Assert.Equal(CreateAuctionStatus.Conflict, result.Status);
+        Assert.Equal("This car is already in an upcoming or ongoing auction.", result.Error);
+        await auctions.DidNotReceiveWithAnyArgs().Create(default, default, default!);
+    }
+
     // TESTERNA LÄGGS TILL HÄR
 }
