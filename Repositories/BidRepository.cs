@@ -57,6 +57,18 @@ public class BidRepository(IConfiguration configuration)
             startTime = new DateTimeOffset(DateTime.SpecifyKind(reader.GetDateTime("start_time"), DateTimeKind.Utc));
             endTime = new DateTimeOffset(DateTime.SpecifyKind(reader.GetDateTime("end_time"), DateTimeKind.Utc));
         }
+
+        int? leadingBidderId = null;
+        await using (var leader = new MySqlCommand("""
+        SELECT buyer_id FROM bids
+        WHERE auction_id = @id ORDER BY amount DESC, id LIMIT 1;
+        """, connection, transaction))
+        {
+            leader.Parameters.AddWithValue("@id", auctionId);
+            if (await leader.ExecuteScalarAsync() is { } buyer)
+                leadingBidderId = Convert.ToInt32(buyer);
+        }
+
         var now = DateTimeOffset.UtcNow;
 
         if (BidRules.IsSeller(buyerId, sellerId))
@@ -64,6 +76,9 @@ public class BidRepository(IConfiguration configuration)
 
         if (!BidRules.IsOpen(startTime, endTime, now))
             return (null, "The auction is not open for bids.", 400);
+
+        if (BidRules.IsLeadingBidder(buyerId, leadingBidderId))
+            return (null, "You already have the highest bid.", 400);
 
         string? error = currentBid is null
             ? BidRules.Validate(amount, startPrice)

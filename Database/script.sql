@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS auctions (
     id INT AUTO_INCREMENT PRIMARY KEY,
     car_id INT NOT NULL,
     seller_id INT NOT NULL,
-    description VARCHAR(2000) NOT NULL,
+    description VARCHAR(2000) NULL,
     start_price BIGINT NOT NULL,
     minimum_bid_increment BIGINT NOT NULL DEFAULT 10,
     current_bid BIGINT,

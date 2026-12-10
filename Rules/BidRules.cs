@@ -24,4 +24,9 @@ public static class BidRules
     {
         return buyerId == sellerId;
     }
+
+    public static bool IsLeadingBidder(int buyerId, int? leadingBidderId)
+    {
+        return buyerId == leadingBidderId;
+    }
 }

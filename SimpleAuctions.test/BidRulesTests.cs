@@ -76,6 +76,30 @@ public class BidRulesTests
         Assert.False(result);
     }
 
+    [Fact]
+    public void IsLeadingBidder_BuyerHasHighestBid_ReturnsTrue()
+    {
+        var result = BidRules.IsLeadingBidder(buyerId: 5, leadingBidderId: 5);
+
+        Assert.True(result);
+    }
+
+    [Fact]
+    public void IsLeadingBidder_SomeoneElseLeads_ReturnsFalse()
+    {
+        var result = BidRules.IsLeadingBidder(buyerId: 5, leadingBidderId: 7);
+
+        Assert.False(result);
+    }
+
+    [Fact]
+    public void IsLeadingBidder_NoBidsYet_ReturnsFalse()
+    {
+        var result = BidRules.IsLeadingBidder(buyerId: 5, leadingBidderId: null);
+
+        Assert.False(result);
+    }
+
     [Theory]
     [InlineData(5000)]
     [InlineData(1000)]
