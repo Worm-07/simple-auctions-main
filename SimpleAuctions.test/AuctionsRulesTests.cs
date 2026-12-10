@@ -29,25 +29,28 @@ public class AuctionRulesTests
         Assert.Equal("A valid carId is required.", error);
     }
 
-    // Cykel 2, startpris minst 1 kr
+    // Cykel 2 och 10, startpris mellan 1 och 10 000 000 kr
     [Theory]
     [InlineData(0L)]
     [InlineData(-100L)]
-    public void Validate_RejectsStartPriceBelowOne(long startPrice)
+    [InlineData(10_000_001L)]
+    public void Validate_RejectsStartPriceOutsideRange(long startPrice)
     {
         var (auction, error) = AuctionRules.Validate(Dto(startPrice: startPrice), Now);
 
         Assert.Null(auction);
-        Assert.Equal("StartPrice must be at least 1.", error);
+        Assert.Equal("StartPrice must be between 1 and 10000000.", error);
     }
 
-    [Fact]
-    public void Validate_AcceptsStartPriceOfOne()
+    [Theory]
+    [InlineData(1L)]
+    [InlineData(10_000_000L)]
+    public void Validate_AcceptsStartPriceWithinRange(long startPrice)
     {
-        var (auction, error) = AuctionRules.Validate(Dto(startPrice: 1), Now);
+        var (auction, error) = AuctionRules.Validate(Dto(startPrice: startPrice), Now);
 
         Assert.Null(error);
-        Assert.Equal(1L, auction!.StartPrice);
+        Assert.Equal(startPrice, auction!.StartPrice);
     }
 
     // Cykel 3, minsta budhöjning, standard 10 kr och minst 1 kr
@@ -59,24 +62,28 @@ public class AuctionRulesTests
         Assert.Equal(10L, auction!.MinimumBidIncrement);
     }
 
+    // Cykel 10, minsta budhöjning mellan 1 och 10 000 000 kr
     [Theory]
     [InlineData(0L)]
     [InlineData(-5L)]
-    public void Validate_RejectsMinimumBidIncrementBelowOne(long increment)
+    [InlineData(10_000_001L)]
+    public void Validate_RejectsMinimumBidIncrementOutsideRange(long increment)
     {
         var (auction, error) = AuctionRules.Validate(Dto(minimumBidIncrement: increment), Now);
 
         Assert.Null(auction);
-        Assert.Equal("MinimumBidIncrement must be at least 1.", error);
+        Assert.Equal("MinimumBidIncrement must be between 1 and 10000000.", error);
     }
 
-    [Fact]
-    public void Validate_AcceptsMinimumBidIncrementOfOne()
+    [Theory]
+    [InlineData(1L)]
+    [InlineData(10_000_000L)]
+    public void Validate_AcceptsMinimumBidIncrementWithinRange(long increment)
     {
-        var (auction, error) = AuctionRules.Validate(Dto(minimumBidIncrement: 1), Now);
+        var (auction, error) = AuctionRules.Validate(Dto(minimumBidIncrement: increment), Now);
 
         Assert.Null(error);
-        Assert.Equal(1L, auction!.MinimumBidIncrement);
+        Assert.Equal(increment, auction!.MinimumBidIncrement);
     }
 
     // Cykel 4, starttid, standard nu och inte bakåt i tiden
