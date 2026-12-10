@@ -161,5 +161,43 @@ public class AuctionRulesTests
         Assert.Equal(new DateTimeOffset(2030, 1, 2, 12, 0, 0, TimeSpan.Zero), auction.StartTime);
     }
 
+    // Cykel 11, beskrivningen är valfri och högst 2000 tecken
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Validate_StoresMissingDescriptionAsNull(string? description)
+    {
+        var (auction, error) = AuctionRules.Validate(Dto(description: description), Now);
+
+        Assert.Null(error);
+        Assert.Null(auction!.Description);
+    }
+
+    [Fact]
+    public void Validate_TrimsDescription()
+    {
+        var (auction, _) = AuctionRules.Validate(Dto(description: " Välskött bil "), Now);
+
+        Assert.Equal("Välskött bil", auction!.Description);
+    }
+
+    [Fact]
+    public void Validate_AcceptsDescriptionOf2000Characters()
+    {
+        var (_, error) = AuctionRules.Validate(Dto(description: new string('a', 2000)), Now);
+
+        Assert.Null(error);
+    }
+
+    [Fact]
+    public void Validate_RejectsDescriptionLongerThan2000Characters()
+    {
+        var (auction, error) = AuctionRules.Validate(Dto(description: new string('a', 2001)), Now);
+
+        Assert.Null(auction);
+        Assert.Equal("Description can be at most 2000 characters.", error);
+    }
+
     // TESTERNA LÄGGS TILL HÄR
 }
