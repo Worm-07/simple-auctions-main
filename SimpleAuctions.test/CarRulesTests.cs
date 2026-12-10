@@ -92,5 +92,28 @@ public class CarRulesTests
         Assert.Equal("RegNumber must be three letters, two digits and a final digit or letter.", error);
     }
 
+    // Cykel 4, årsmodell mellan 1886 och nästa år (testernas "nu" är år 2030)
+    [Theory]
+    [InlineData(1886)]
+    [InlineData(2012)]
+    [InlineData(2031)]
+    public void Validate_AcceptsYearBetween1886AndNextYear(int year)
+    {
+        var (_, error) = CarRules.Validate(Car(year: year), Now);
+
+        Assert.Null(error);
+    }
+
+    [Theory]
+    [InlineData(1885)]
+    [InlineData(2032)]
+    public void Validate_RejectsYearOutsideRange(int year)
+    {
+        var (car, error) = CarRules.Validate(Car(year: year), Now);
+
+        Assert.Null(car);
+        Assert.Equal("Year must be between 1886 and 2031.", error);
+    }
+
     // TESTERNA LÄGGS TILL HÄR
 }
