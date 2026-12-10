@@ -10,35 +10,38 @@ Content-Type: application/json
 
 { "email": "saljare@example.test", "password": "DemoPassword123!" }
 
-### Giltig auktion med alla fält, förväntat 201
+### Ny bil och auktion, förväntat 201 med titeln Volvo V70 2012
 POST http://localhost:5000/api/auctions
 Content-Type: application/json
 
-{ "carId": 1, "startPrice": 50000, "minimumBidIncrement": 500, "startTime": "2030-01-01T12:00:00Z", "endTime": "2030-01-03T12:00:00Z" }
+{ "car": { "brand": "Volvo", "model": "V70", "year": 2012, "mileage": 15000, "fuelType": "Diesel", "transmission": "Automat", "horsePower": 181, "color": "Svart", "regNumber": "abc 123" }, "description": "Välskött bil", "startPrice": 50000 }
 
-### Bara obligatoriska fält, förväntat 201 med start nu, slut om 7 dagar och höjning 10
+### Samma bil igen medan första auktionen pågår, förväntat 409
 POST http://localhost:5000/api/auctions
 Content-Type: application/json
 
-{ "carId": 1, "startPrice": 50000 }
+{ "car": { "brand": "Volvo", "model": "V70", "year": 2012, "mileage": 15000, "fuelType": "Diesel", "transmission": "Automat", "horsePower": 181, "regNumber": "ABC123" }, "startPrice": 50000 }
 
-### Starttid bakåt i tiden, förväntat 400
+### Ogiltigt registreringsnummer, förväntat 400
 POST http://localhost:5000/api/auctions
 Content-Type: application/json
 
-{ "carId": 1, "startPrice": 50000, "startTime": "2020-01-01T12:00:00Z" }
+{ "car": { "brand": "Saab", "model": "900", "year": 1990, "mileage": 30000, "fuelType": "Bensin", "transmission": "Manuell", "horsePower": 130, "regNumber": "AB1234" }, "startPrice": 20000 }
 
-### Auktion på 30 minuter, förväntat 400
+### Okänt bränsle, förväntat 400
 POST http://localhost:5000/api/auctions
 Content-Type: application/json
 
-{ "carId": 1, "startPrice": 50000, "startTime": "2030-01-01T12:00:00Z", "endTime": "2030-01-01T12:30:00Z" }
+{ "car": { "brand": "Saab", "model": "900", "year": 1990, "mileage": 30000, "fuelType": "Etanol", "transmission": "Manuell", "horsePower": 130, "regNumber": "DEF456" }, "startPrice": 20000 }
 
-### Startpris 0, förväntat 400
+### Startpris med decimaler, förväntat 400
 POST http://localhost:5000/api/auctions
 Content-Type: application/json
 
-{ "carId": 1, "startPrice": 0 }
+{ "car": { "brand": "Saab", "model": "900", "year": 1990, "mileage": 30000, "fuelType": "Bensin", "transmission": "Manuell", "horsePower": 130, "regNumber": "GHI789" }, "startPrice": 55.5 }
+
+### Visa auktion 1 med titel och bil
+GET http://localhost:5000/api/auctions/1
 
 ### Logga ut
 DELETE http://localhost:5000/api/auth/login
@@ -47,4 +50,4 @@ DELETE http://localhost:5000/api/auth/login
 POST http://localhost:5000/api/auctions
 Content-Type: application/json
 
-{ "carId": 1, "startPrice": 50000 }
+{ "car": { "brand": "Volvo", "model": "V70", "year": 2012, "mileage": 15000, "fuelType": "Diesel", "transmission": "Automat", "horsePower": 181, "regNumber": "JKL012" }, "startPrice": 50000 }

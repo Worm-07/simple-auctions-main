@@ -10,44 +10,35 @@ public class AuctionRulesTests
 
     // Skapar en giltig auktion där man bara ändrar det fält testet handlar om
     private static CreateAuctionDto Dto(
-        int carId = 1,
         long startPrice = 1000,
         long? minimumBidIncrement = null,
         DateTimeOffset? startTime = null,
-        DateTimeOffset? endTime = null)
-        => new(carId, startPrice, minimumBidIncrement, startTime, endTime);
+        DateTimeOffset? endTime = null,
+        string? description = null)
+        => new(null, description, startPrice, minimumBidIncrement, startTime, endTime);
 
-    // Cykel 1, bilen måste finnas
-    [Theory]
-    [InlineData(0)]
-    [InlineData(-1)]
-    public void Validate_RejectsInvalidCarId(int carId)
-    {
-        var (auction, error) = AuctionRules.Validate(Dto(carId: carId), Now);
-
-        Assert.Null(auction);
-        Assert.Equal("A valid carId is required.", error);
-    }
-
-    // Cykel 2, startpris minst 1 kr
+    // Cykel 2 och 10, startpris mellan 1 och 10 000 000 kr
     [Theory]
     [InlineData(0L)]
     [InlineData(-100L)]
-    public void Validate_RejectsStartPriceBelowOne(long startPrice)
+    [InlineData(10_000_001L)]
+    public void Validate_RejectsStartPriceOutsideRange(long startPrice)
     {
         var (auction, error) = AuctionRules.Validate(Dto(startPrice: startPrice), Now);
 
         Assert.Null(auction);
-        Assert.Equal("StartPrice must be at least 1.", error);
+        Assert.Equal("StartPrice must be between 1 and 10000000.", error);
     }
 
-    [Fact]
-    public void Validate_AcceptsStartPriceOfOne()
+    [Theory]
+    [InlineData(1L)]
+    [InlineData(10_000_000L)]
+    public void Validate_AcceptsStartPriceWithinRange(long startPrice)
     {
-        var (auction, error) = AuctionRules.Validate(Dto(startPrice: 1), Now);
+        var (auction, error) = AuctionRules.Validate(Dto(startPrice: startPrice), Now);
 
         Assert.Null(error);
-        Assert.Equal(1L, auction!.StartPrice);
+        Assert.Equal(startPrice, auction!.StartPrice);
     }
 
     // Cykel 3, minsta budhöjning, standard 10 kr och minst 1 kr
@@ -59,24 +50,28 @@ public class AuctionRulesTests
         Assert.Equal(10L, auction!.MinimumBidIncrement);
     }
 
+    // Cykel 10, minsta budhöjning mellan 1 och 10 000 000 kr
     [Theory]
     [InlineData(0L)]
     [InlineData(-5L)]
-    public void Validate_RejectsMinimumBidIncrementBelowOne(long increment)
+    [InlineData(10_000_001L)]
+    public void Validate_RejectsMinimumBidIncrementOutsideRange(long increment)
     {
         var (auction, error) = AuctionRules.Validate(Dto(minimumBidIncrement: increment), Now);
 
         Assert.Null(auction);
-        Assert.Equal("MinimumBidIncrement must be at least 1.", error);
+        Assert.Equal("MinimumBidIncrement must be between 1 and 10000000.", error);
     }
 
-    [Fact]
-    public void Validate_AcceptsMinimumBidIncrementOfOne()
+    [Theory]
+    [InlineData(1L)]
+    [InlineData(10_000_000L)]
+    public void Validate_AcceptsMinimumBidIncrementWithinRange(long increment)
     {
-        var (auction, error) = AuctionRules.Validate(Dto(minimumBidIncrement: 1), Now);
+        var (auction, error) = AuctionRules.Validate(Dto(minimumBidIncrement: increment), Now);
 
         Assert.Null(error);
-        Assert.Equal(1L, auction!.MinimumBidIncrement);
+        Assert.Equal(increment, auction!.MinimumBidIncrement);
     }
 
     // Cykel 4, starttid, standard nu och inte bakåt i tiden
@@ -88,13 +83,23 @@ public class AuctionRulesTests
         Assert.Equal(Now, auction!.StartTime);
     }
 
+    // Cykel 9, starttiden får ligga högst 1 minut bakåt (ersätter testet för bakåt i tiden)
     [Fact]
-    public void Validate_RejectsStartTimeInThePast()
+    public void Validate_RejectsStartTimeMoreThanOneMinuteInThePast()
     {
-        var (auction, error) = AuctionRules.Validate(Dto(startTime: Now.AddSeconds(-1)), Now);
+        var (auction, error) = AuctionRules.Validate(Dto(startTime: Now.AddSeconds(-61)), Now);
 
         Assert.Null(auction);
-        Assert.Equal("StartTime cannot be in the past.", error);
+        Assert.Equal("StartTime cannot be more than 1 minute in the past.", error);
+    }
+
+    [Fact]
+    public void Validate_AcceptsStartTimeUpToOneMinuteInThePast()
+    {
+        var (auction, error) = AuctionRules.Validate(Dto(startTime: Now.AddSeconds(-60)), Now);
+
+        Assert.Null(error);
+        Assert.Equal(Now.AddSeconds(-60), auction!.StartTime);
     }
 
     [Fact]
@@ -154,6 +159,44 @@ public class AuctionRulesTests
         Assert.Equal(TimeSpan.Zero, auction!.StartTime.Offset);
         Assert.Equal(TimeSpan.Zero, auction.EndTime.Offset);
         Assert.Equal(new DateTimeOffset(2030, 1, 2, 12, 0, 0, TimeSpan.Zero), auction.StartTime);
+    }
+
+    // Cykel 11, beskrivningen är valfri och högst 2000 tecken
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Validate_StoresMissingDescriptionAsNull(string? description)
+    {
+        var (auction, error) = AuctionRules.Validate(Dto(description: description), Now);
+
+        Assert.Null(error);
+        Assert.Null(auction!.Description);
+    }
+
+    [Fact]
+    public void Validate_TrimsDescription()
+    {
+        var (auction, _) = AuctionRules.Validate(Dto(description: " Välskött bil "), Now);
+
+        Assert.Equal("Välskött bil", auction!.Description);
+    }
+
+    [Fact]
+    public void Validate_AcceptsDescriptionOf2000Characters()
+    {
+        var (_, error) = AuctionRules.Validate(Dto(description: new string('a', 2000)), Now);
+
+        Assert.Null(error);
+    }
+
+    [Fact]
+    public void Validate_RejectsDescriptionLongerThan2000Characters()
+    {
+        var (auction, error) = AuctionRules.Validate(Dto(description: new string('a', 2001)), Now);
+
+        Assert.Null(auction);
+        Assert.Equal("Description can be at most 2000 characters.", error);
     }
 
     // TESTERNA LÄGGS TILL HÄR
