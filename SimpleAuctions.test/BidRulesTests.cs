@@ -130,5 +130,15 @@ public class BidRulesTests
 
         Assert.True(result);
     }
-}
 
+    [Fact]
+    public void GetNewEndTime_BidExactly60SecondsLeft_ExtendsBy60Seconds()
+    {
+        var endTime = new DateTimeOffset(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
+        var bidTime = endTime.AddSeconds(-60);
+
+        var result = BidRules.GetNewEndTime(endTime, bidTime);
+
+        Assert.Equal(endTime.AddSeconds(60), result);
+    }
+}

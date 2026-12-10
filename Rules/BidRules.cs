@@ -48,4 +48,16 @@ public static class BidRules
             return false;
         }
     }
+
+    public static DateTimeOffset GetNewEndTime(DateTimeOffset endTime, DateTimeOffset bidTime)
+    {
+        if (bidTime >= endTime.AddSeconds(-60))
+        {
+            return endTime.AddSeconds(60);
+        }
+        else
+        {
+            return endTime;
+        }
+    }
 }

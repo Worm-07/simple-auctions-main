@@ -99,9 +99,13 @@ public class BidRepository(IConfiguration configuration)
         insert.Parameters.AddWithValue("@auction", auctionId);
         await insert.ExecuteNonQueryAsync();
 
-        await using var update = new MySqlCommand(
-               "UPDATE auctions SET current_bid = @amount WHERE id = @id;", connection, transaction);
+
+        var newEndTime = BidRules.GetNewEndTime(endTime, now);
+        await using var update = new MySqlCommand("""
+        UPDATE auctions SET current_bid = @amount, end_time = @end_time WHERE id = @id;
+        """, connection, transaction);
         update.Parameters.AddWithValue("@amount", amount);
+        update.Parameters.AddWithValue("@end_time", newEndTime.UtcDateTime);
         update.Parameters.AddWithValue("@id", auctionId);
         await update.ExecuteNonQueryAsync();
 
