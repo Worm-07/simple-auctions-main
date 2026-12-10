@@ -38,6 +38,10 @@ public static class CarRules
         if (!RegNumberFormat.IsMatch(regNumber))
             return (null, "RegNumber must be three letters, two digits and a final digit or letter.");
 
+        // Cykel 4, årsmodell mellan 1886 och nästa år
+        if (data.Year < FirstCarYear || data.Year > now.Year + 1)
+            return (null, $"Year must be between {FirstCarYear} and {now.Year + 1}.");
+
         return (new ValidatedCar(brand, model, data.Year, data.Mileage, fuelType,
             transmission, data.HorsePower, color, regNumber), null);
     }
