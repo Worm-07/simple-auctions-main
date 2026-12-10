@@ -34,6 +34,11 @@ public static class AuctionRules
 
         string? description = data.Description;
 
+        // Cykel 11, beskrivningen är valfri och högst 2000 tecken
+        description = string.IsNullOrWhiteSpace(description) ? null : description.Trim();
+        if (description is not null && description.Length > MaxDescriptionLength)
+            return (null, "Description can be at most 2000 characters.");
+
         return (new ValidatedAuction(description, data.StartPrice, increment,
             start.ToUniversalTime(), end.ToUniversalTime()), null);
     }
