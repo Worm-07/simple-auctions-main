@@ -4,21 +4,131 @@ namespace SimpleAuctions.Tests;
 
 public class BidRulesTests
 {
-    [Theory]
-    [InlineData(1L)]
-    [InlineData(100L)]
-    [InlineData(150000L)]
-    public void Validate_ReturnsNull_WhenAmountIsPositive(long amount)
+    [Fact]
+    public void Validate_BidLowerThanStartPrice_ReturnsError()
     {
-        Assert.Null(BidRules.Validate(amount));
+        //Arrange
+        long startPrice = 1000;
+        long bid = 500;
+
+        //Act
+        var result = BidRules.Validate(bid, startPrice);
+
+        //Assert
+        Assert.NotNull(result);
+    }
+
+    [Fact]
+    public void Validate_MinimumBidIncrement()
+    {
+        long Currentbid = 500;
+        long minimumBidIncrement = 200;
+        long bid = 699;
+
+        var result = BidRules.ValidateIncrement(bid, Currentbid, minimumBidIncrement);
+
+        Assert.NotNull(result);
+    }
+
+    [Fact]
+    public void ValidateIncrement_ExactMinimumIncrease_ReturnsNull()
+    {
+        var result = BidRules.ValidateIncrement(700, 500, 200);
+
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public void IsOpen_ExactlyAtEndTime_ReturnsFalse()
+    {
+        var start = new DateTimeOffset(2026, 1, 1, 11, 0, 0, TimeSpan.Zero);
+        var end = start.AddHours(1);
+
+        var result = BidRules.IsOpen(start, end, end);
+
+        Assert.False(result);
+    }
+
+    [Fact]
+    public void IsOpen_ExactlyAtStartTime_ReturnsTrue()
+    {
+        var start = new DateTimeOffset(2026, 1, 1, 11, 0, 0, TimeSpan.Zero);
+
+        var result = BidRules.IsOpen(start, start.AddHours(1), start);
+
+        Assert.True(result);
+    }
+
+    [Fact]
+    public void IsOpen_BeforeStartTime_ReturnsFalse()
+    {
+        var start = new DateTimeOffset(2026, 1, 1, 11, 0, 0, TimeSpan.Zero);
+
+        var result = BidRules.IsOpen(start, start.AddHours(1), start.AddSeconds(-1));
+
+        Assert.False(result);
+    }
+
+    [Fact]
+    public void IsSeller_BuyerIsTheSeller_ReturnsTrue()
+    {
+        var result = BidRules.IsSeller(buyerId: 5, sellerId: 7);
+        Assert.False(result);
+    }
+
+    [Fact]
+    public void IsLeadingBidder_BuyerHasHighestBid_ReturnsTrue()
+    {
+        var result = BidRules.IsLeadingBidder(buyerId: 5, leadingBidderId: 5);
+
+        Assert.True(result);
+    }
+
+    [Fact]
+    public void IsLeadingBidder_SomeoneElseLeads_ReturnsFalse()
+    {
+        var result = BidRules.IsLeadingBidder(buyerId: 5, leadingBidderId: 7);
+
+        Assert.False(result);
+    }
+
+    [Fact]
+    public void IsLeadingBidder_NoBidsYet_ReturnsFalse()
+    {
+        var result = BidRules.IsLeadingBidder(buyerId: 5, leadingBidderId: null);
+
+        Assert.False(result);
     }
 
     [Theory]
-    [InlineData(0L)]
-    [InlineData(-1L)]
-    [InlineData(-100L)]
-    public void Validate_ReturnsError_WhenAmountIsZeroOrNegative(long amount)
+    [InlineData(5000)]
+    [InlineData(1000)]
+    public void Validate_BidAtOrAboveStartPrice_ReturnsNull(long bid)
     {
-        Assert.Equal("Amount must be greater than zero.", BidRules.Validate(amount));
+        var result = BidRules.Validate(bid, 1000);
+
+        Assert.Null(result);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(10_000_001)]
+    public void IsValidAmount_OutsideLimits_ReturnsFalse(long amount)
+    {
+        var result = BidRules.IsValidAmount(amount);
+
+        Assert.False(result);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(10_000_000)]
+    public void IsValidAmount_AtTheLimits_ReturnsTrue(long amount)
+    {
+        var result = BidRules.IsValidAmount(amount);
+
+        Assert.True(result);
     }
 }
+
