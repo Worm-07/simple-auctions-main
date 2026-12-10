@@ -115,5 +115,42 @@ public class CarRulesTests
         Assert.Equal("Year must be between 1886 and 2031.", error);
     }
 
+    // Cykel 5, miltal och hästkrafter
+    [Fact]
+    public void Validate_AcceptsZeroMileage()
+    {
+        var (_, error) = CarRules.Validate(Car(mileage: 0), Now);
+
+        Assert.Null(error);
+    }
+
+    [Fact]
+    public void Validate_RejectsNegativeMileage()
+    {
+        var (car, error) = CarRules.Validate(Car(mileage: -1), Now);
+
+        Assert.Null(car);
+        Assert.Equal("Mileage must be 0 or more.", error);
+    }
+
+    [Fact]
+    public void Validate_AcceptsHorsePowerOfOne()
+    {
+        var (_, error) = CarRules.Validate(Car(horsePower: 1), Now);
+
+        Assert.Null(error);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-10)]
+    public void Validate_RejectsHorsePowerBelowOne(int horsePower)
+    {
+        var (car, error) = CarRules.Validate(Car(horsePower: horsePower), Now);
+
+        Assert.Null(car);
+        Assert.Equal("HorsePower must be greater than 0.", error);
+    }
+
     // TESTERNA LÄGGS TILL HÄR
 }
