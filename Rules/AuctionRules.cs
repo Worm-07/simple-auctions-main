@@ -10,6 +10,7 @@ public static class AuctionRules
     public const long DefaultMinimumBidIncrement = 10;
     public static readonly TimeSpan MinimumDuration = TimeSpan.FromHours(1);
     public static readonly TimeSpan MaximumDuration = TimeSpan.FromDays(7);
+    public static readonly TimeSpan StartTimeTolerance = TimeSpan.FromMinutes(1);
 
     public static (ValidatedAuction? Auction, string? Error) Validate(CreateAuctionDto data, DateTimeOffset now)
     {
@@ -23,8 +24,8 @@ public static class AuctionRules
             return (null, "MinimumBidIncrement must be at least 1.");
 
         DateTimeOffset start = data.StartTime ?? now;
-        if (start < now)
-            return (null, "StartTime cannot be in the past.");
+        if (start < now - StartTimeTolerance)
+            return (null, "StartTime cannot be more than 1 minute in the past.");
 
         DateTimeOffset end = data.EndTime ?? start + MaximumDuration;
         TimeSpan duration = end - start;
