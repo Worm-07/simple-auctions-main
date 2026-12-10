@@ -152,5 +152,62 @@ public class CarRulesTests
         Assert.Equal("HorsePower must be greater than 0.", error);
     }
 
+    // Cykel 6, bränsle och växellåda
+    [Theory]
+    [InlineData("Bensin")]
+    [InlineData("Diesel")]
+    [InlineData("El")]
+    [InlineData("Hybrid")]
+    [InlineData("Laddhybrid")]
+    [InlineData("Gas")]
+    public void Validate_AcceptsAllFuelTypes(string fuelType)
+    {
+        var (car, error) = CarRules.Validate(Car(fuelType: fuelType), Now);
+
+        Assert.Null(error);
+        Assert.Equal(fuelType, car!.FuelType);
+    }
+
+    [Fact]
+    public void Validate_AcceptsFuelTypeInAnyCase_AndStoresStandardSpelling()
+    {
+        var (car, _) = CarRules.Validate(Car(fuelType: "bensin"), Now);
+
+        Assert.Equal("Bensin", car!.FuelType);
+    }
+
+    [Theory]
+    [InlineData("Etanol")]
+    [InlineData("")]
+    [InlineData(null)]
+    public void Validate_RejectsUnknownFuelType(string? fuelType)
+    {
+        var (car, error) = CarRules.Validate(Car(fuelType: fuelType), Now);
+
+        Assert.Null(car);
+        Assert.Equal("FuelType must be one of Bensin, Diesel, El, Hybrid, Laddhybrid, Gas.", error);
+    }
+
+    [Theory]
+    [InlineData("Manuell")]
+    [InlineData("Automat")]
+    public void Validate_AcceptsBothTransmissions(string transmission)
+    {
+        var (_, error) = CarRules.Validate(Car(transmission: transmission), Now);
+
+        Assert.Null(error);
+    }
+
+    [Theory]
+    [InlineData("CVT")]
+    [InlineData("")]
+    public void Validate_RejectsUnknownTransmission(string transmission)
+    {
+        var (car, error) = CarRules.Validate(Car(transmission: transmission), Now);
+
+        Assert.Null(car);
+        Assert.Equal("Transmission must be Manuell or Automat.", error);
+    }
+
     // TESTERNA LÄGGS TILL HÄR
 }
