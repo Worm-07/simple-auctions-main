@@ -19,4 +19,9 @@ public static class BidRules
     {
         return now >= startTime && now < endTime;
     }
+
+    public static bool IsSeller(int buyerId, int sellerId)
+    {
+        return buyerId == sellerId;
+    }
 }

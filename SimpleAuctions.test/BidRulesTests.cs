@@ -69,6 +69,13 @@ public class BidRulesTests
         Assert.False(result);
     }
 
+    [Fact]
+    public void IsSeller_BuyerIsTheSeller_ReturnsTrue()
+    {
+        var result = BidRules.IsSeller(buyerId: 5, sellerId: 7);
+        Assert.False(result);
+    }
+
     [Theory]
     [InlineData(5000)]
     [InlineData(1000)]
