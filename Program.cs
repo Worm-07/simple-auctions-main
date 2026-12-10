@@ -2,12 +2,16 @@ using Microsoft.AspNetCore.Identity;
 using SimpleAuctions.Endpoints;
 using SimpleAuctions.Models;
 using SimpleAuctions.Repositories;
+using SimpleAuctions.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddScoped<UserRepository>();
 builder.Services.AddScoped<AuctionRepository>();
 builder.Services.AddScoped<BidRepository>();
 builder.Services.AddScoped<CarRepository>();
+builder.Services.AddScoped<IAuctionRepository>(sp => sp.GetRequiredService<AuctionRepository>());
+builder.Services.AddScoped<ICarRepository>(sp => sp.GetRequiredService<CarRepository>());
+builder.Services.AddScoped<AuctionCreationService>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddDistributedMemoryCache();

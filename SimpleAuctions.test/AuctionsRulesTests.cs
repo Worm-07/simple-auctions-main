@@ -10,24 +10,12 @@ public class AuctionRulesTests
 
     // Skapar en giltig auktion där man bara ändrar det fält testet handlar om
     private static CreateAuctionDto Dto(
-        int carId = 1,
         long startPrice = 1000,
         long? minimumBidIncrement = null,
         DateTimeOffset? startTime = null,
-        DateTimeOffset? endTime = null)
-        => new(carId, startPrice, minimumBidIncrement, startTime, endTime);
-
-    // Cykel 1, bilen måste finnas
-    [Theory]
-    [InlineData(0)]
-    [InlineData(-1)]
-    public void Validate_RejectsInvalidCarId(int carId)
-    {
-        var (auction, error) = AuctionRules.Validate(Dto(carId: carId), Now);
-
-        Assert.Null(auction);
-        Assert.Equal("A valid carId is required.", error);
-    }
+        DateTimeOffset? endTime = null,
+        string? description = null)
+        => new(null, description, startPrice, minimumBidIncrement, startTime, endTime);
 
     // Cykel 2 och 10, startpris mellan 1 och 10 000 000 kr
     [Theory]
