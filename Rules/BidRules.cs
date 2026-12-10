@@ -51,7 +51,7 @@ public static class BidRules
 
     public static DateTimeOffset GetNewEndTime(DateTimeOffset endTime, DateTimeOffset bidTime)
     {
-        if (bidTime >= endTime.AddSeconds(-60))
+        if (bidTime >= endTime.AddSeconds(-60) && bidTime < endTime)
         {
             return endTime.AddSeconds(60);
         }
