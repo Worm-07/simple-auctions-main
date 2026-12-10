@@ -230,5 +230,14 @@ public class CarRulesTests
         Assert.Equal("Svart", car!.Color);
     }
 
+    // Cykel 8, titeln är märke, modell och årsmodell
+    [Fact]
+    public void Title_IsBrandModelAndYear()
+    {
+        var car = new Car(1, "Volvo", "V70", 2012, 15000, "Diesel", "Automat", 181, "Svart", "ABC123");
+
+        Assert.Equal("Volvo V70 2012", car.Title);
+    }
+
     // TESTERNA LÄGGS TILL HÄR
 }
