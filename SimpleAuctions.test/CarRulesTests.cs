@@ -66,5 +66,31 @@ public class CarRulesTests
         Assert.Equal("ABC123", car!.RegNumber);
     }
 
+    // Cykel 3, formatet på registreringsnumret
+    [Theory]
+    [InlineData("ABC123")]
+    [InlineData("ABC12A")]
+    public void Validate_AcceptsValidRegNumberFormats(string regNumber)
+    {
+        var (_, error) = CarRules.Validate(Car(regNumber: regNumber), Now);
+
+        Assert.Null(error);
+    }
+
+    [Theory]
+    [InlineData("AB1234")]   // för få bokstäver
+    [InlineData("ABCD12")]   // för många bokstäver
+    [InlineData("ABC1234")]  // för långt
+    [InlineData("ABC12")]    // för kort
+    [InlineData("ABC1A3")]   // bokstav på fel plats
+    [InlineData("")]
+    public void Validate_RejectsInvalidRegNumberFormats(string regNumber)
+    {
+        var (car, error) = CarRules.Validate(Car(regNumber: regNumber), Now);
+
+        Assert.Null(car);
+        Assert.Equal("RegNumber must be three letters, two digits and a final digit or letter.", error);
+    }
+
     // TESTERNA LÄGGS TILL HÄR
 }
