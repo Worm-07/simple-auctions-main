@@ -130,5 +130,45 @@ public class BidRulesTests
 
         Assert.True(result);
     }
-}
 
+    [Fact]
+    public void GetNewEndTime_BidExactly60SecondsLeft_ExtendsBy60Seconds()
+    {
+        var endTime = new DateTimeOffset(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
+        var bidTime = endTime.AddSeconds(-60);
+
+        var result = BidRules.GetNewEndTime(endTime, bidTime);
+
+        Assert.Equal(endTime.AddSeconds(60), result);
+    }
+
+    [Fact]
+    public void GetNewEndTime_BidMoreThan60SecondsLeft_DoesNotExtend()
+    {
+        var endTime = new DateTimeOffset(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
+
+        var result = BidRules.GetNewEndTime(endTime, endTime.AddSeconds(-61));
+
+        Assert.Equal(endTime, result);
+    }
+
+    [Fact]
+    public void GetNewEndTime_BidOneSecondLeft_ExtendsFromOldEndTime()
+    {
+        var endTime = new DateTimeOffset(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
+
+        var result = BidRules.GetNewEndTime(endTime, endTime.AddSeconds(-1));
+
+        Assert.Equal(endTime.AddSeconds(60), result);
+    }
+
+    [Fact]
+    public void GetNewEndTime_BidExactlyAtEndTime_DoesNotExtend()
+    {
+        var endTime = new DateTimeOffset(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
+
+        var result = BidRules.GetNewEndTime(endTime, endTime);
+
+        Assert.Equal(endTime, result);
+    }
+}
