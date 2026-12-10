@@ -88,13 +88,23 @@ public class AuctionRulesTests
         Assert.Equal(Now, auction!.StartTime);
     }
 
+    // Cykel 9, starttiden får ligga högst 1 minut bakåt (ersätter testet för bakåt i tiden)
     [Fact]
-    public void Validate_RejectsStartTimeInThePast()
+    public void Validate_RejectsStartTimeMoreThanOneMinuteInThePast()
     {
-        var (auction, error) = AuctionRules.Validate(Dto(startTime: Now.AddSeconds(-1)), Now);
+        var (auction, error) = AuctionRules.Validate(Dto(startTime: Now.AddSeconds(-61)), Now);
 
         Assert.Null(auction);
-        Assert.Equal("StartTime cannot be in the past.", error);
+        Assert.Equal("StartTime cannot be more than 1 minute in the past.", error);
+    }
+
+    [Fact]
+    public void Validate_AcceptsStartTimeUpToOneMinuteInThePast()
+    {
+        var (auction, error) = AuctionRules.Validate(Dto(startTime: Now.AddSeconds(-60)), Now);
+
+        Assert.Null(error);
+        Assert.Equal(Now.AddSeconds(-60), auction!.StartTime);
     }
 
     [Fact]
