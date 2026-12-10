@@ -42,6 +42,12 @@ public static class CarRules
         if (data.Year < FirstCarYear || data.Year > now.Year + 1)
             return (null, $"Year must be between {FirstCarYear} and {now.Year + 1}.");
 
+        // Cykel 5, miltal och hästkrafter
+        if (data.Mileage < 0)
+            return (null, "Mileage must be 0 or more.");
+        if (data.HorsePower <= 0)
+            return (null, "HorsePower must be greater than 0.");
+
         return (new ValidatedCar(brand, model, data.Year, data.Mileage, fuelType,
             transmission, data.HorsePower, color, regNumber), null);
     }
