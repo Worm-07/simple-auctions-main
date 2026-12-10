@@ -48,6 +48,17 @@ public static class CarRules
         if (data.HorsePower <= 0)
             return (null, "HorsePower must be greater than 0.");
 
+        // Cykel 6, bränsle och växellåda
+        string fuelInput = fuelType.Trim();
+        fuelType = FuelTypes.FirstOrDefault(f => f.Equals(fuelInput, StringComparison.OrdinalIgnoreCase)) ?? "";
+        if (fuelType.Length == 0)
+            return (null, $"FuelType must be one of {string.Join(", ", FuelTypes)}.");
+
+        string transmissionInput = transmission.Trim();
+        transmission = Transmissions.FirstOrDefault(t => t.Equals(transmissionInput, StringComparison.OrdinalIgnoreCase)) ?? "";
+        if (transmission.Length == 0)
+            return (null, $"Transmission must be {string.Join(" or ", Transmissions)}.");
+
         return (new ValidatedCar(brand, model, data.Year, data.Mileage, fuelType,
             transmission, data.HorsePower, color, regNumber), null);
     }
