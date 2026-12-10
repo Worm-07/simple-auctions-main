@@ -109,5 +109,26 @@ public class BidRulesTests
 
         Assert.Null(result);
     }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(10_000_001)]
+    public void IsValidAmount_OutsideLimits_ReturnsFalse(long amount)
+    {
+        var result = BidRules.IsValidAmount(amount);
+
+        Assert.False(result);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(10_000_000)]
+    public void IsValidAmount_AtTheLimits_ReturnsTrue(long amount)
+    {
+        var result = BidRules.IsValidAmount(amount);
+
+        Assert.True(result);
+    }
 }
 

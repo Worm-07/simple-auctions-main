@@ -80,6 +80,9 @@ public class BidRepository(IConfiguration configuration)
         if (BidRules.IsLeadingBidder(buyerId, leadingBidderId))
             return (null, "You already have the highest bid.", 400);
 
+        if (!BidRules.IsValidAmount(amount))
+            return (null, "Amount must be between 1 and 10 000 000.", 400);
+
         string? error = currentBid is null
             ? BidRules.Validate(amount, startPrice)
             : BidRules.ValidateIncrement(amount, currentBid.Value, minimumBidIncrement);

@@ -17,7 +17,14 @@ public static class BidRules
 
     public static bool IsOpen(DateTimeOffset startTime, DateTimeOffset endTime, DateTimeOffset now)
     {
-        return now >= startTime && now < endTime;
+        if (now >= startTime && now < endTime)
+        {
+            return true;
+        }
+        else
+        {
+            return false;
+        }
     }
 
     public static bool IsSeller(int buyerId, int sellerId)
@@ -28,5 +35,17 @@ public static class BidRules
     public static bool IsLeadingBidder(int buyerId, int? leadingBidderId)
     {
         return buyerId == leadingBidderId;
+    }
+
+    public static bool IsValidAmount(long amount)
+    {
+        if (amount >= 1 && amount <= 10_000_000)
+        {
+            return true;
+        }
+        else
+        {
+            return false;
+        }
     }
 }
