@@ -34,6 +34,10 @@ public static class CarRules
         // Cykel 2, registreringsnumret sparas med versaler utan mellanslag
         regNumber = regNumber.Replace(" ", "").ToUpperInvariant();
 
+        // Cykel 3, formatet på registreringsnumret
+        if (!RegNumberFormat.IsMatch(regNumber))
+            return (null, "RegNumber must be three letters, two digits and a final digit or letter.");
+
         return (new ValidatedCar(brand, model, data.Year, data.Mileage, fuelType,
             transmission, data.HorsePower, color, regNumber), null);
     }
