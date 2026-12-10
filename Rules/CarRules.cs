@@ -59,6 +59,9 @@ public static class CarRules
         if (transmission.Length == 0)
             return (null, $"Transmission must be {string.Join(" or ", Transmissions)}.");
 
+        // Cykel 7, färg är valfri
+        color = string.IsNullOrWhiteSpace(color) ? null : color.Trim();
+
         return (new ValidatedCar(brand, model, data.Year, data.Mileage, fuelType,
             transmission, data.HorsePower, color, regNumber), null);
     }
