@@ -15,11 +15,17 @@ public class AuctionCreationService(ICarRepository cars, IAuctionRepository auct
     {
         DateTimeOffset now = clock.GetUtcNow();
 
+        // Cykel 12, bilen kontrolleras
+        var (car, carError) = CarRules.Validate(data.Car, now);
+        if (car is null)
+            return new(CreateAuctionStatus.Invalid, null, carError);
+
         var (auction, auctionError) = AuctionRules.Validate(data, now);
         if (auction is null)
             return new(CreateAuctionStatus.Invalid, null, auctionError);
 
-        int carId = 0;
+        // Cykel 12, en ny bil skapas
+        int carId = (await cars.Create(car)).Id;
 
         Auction created = await auctions.Create(carId, sellerId, auction);
         return new(CreateAuctionStatus.Created, created, null);
