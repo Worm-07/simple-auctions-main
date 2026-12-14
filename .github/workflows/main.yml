@@ -1,23 +1,151 @@
-name: CI
+name: CI/CD
 
 on:
   push:
     branches: [dev, main]
   pull_request:
     branches: [dev, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_VERSION: "10.0.x"
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
 
 jobs:
+  # 1. Formatering, bygge, dependency gate och tester
   build-and-test:
+    name: Bygg, kontrollera och testa
     runs-on: ubuntu-latest
+    steps:
+      - name: Hämta koden
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
+      - name: Installera .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      # Kontrollerar bara de C# filer som pull requesten ändrar
+      - name: Kontrollera formatering
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          mapfile -t files < <(git diff --name-only --diff-filter=ACMR "$BASE_SHA...$HEAD_SHA" -- '*.cs')
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "Inga ändrade C# filer att kontrollera"
+            exit 0
+          fi
+          dotnet format whitespace . --folder --verify-no-changes --include "${files[@]}"
+
+      - name: Återställ paket
+        run: dotnet restore SimpleAuctions.test/SimpleAuctions.test.csproj
+
+      - name: Bygg
+        run: dotnet build SimpleAuctions.test/SimpleAuctions.test.csproj --no-restore --configuration Release
+
+      # Regel: stoppa om något paket, direkt eller transitivt, har en känd sårbarhet med High eller Critical
+      - name: Dependency gate
+        run: |
+          dotnet list SimpleAuctions.csproj package --vulnerable --include-transitive --format json > vulnerable.json
+          cat vulnerable.json
+          found=$(jq '[.. | objects | select(has("vulnerabilities")) | .vulnerabilities[] | select(.severity == "High" or .severity == "Critical")] | length' vulnerable.json)
+          echo "Sårbarheter med High eller Critical: $found"
+          if [ "$found" -gt 0 ]; then
+            echo "::error::Hittade $found sårbarhet(er) med High eller Critical. Se listan ovan."
+            exit 1
+          fi
+
+      - name: Kör tester
+        run: >
+          dotnet test SimpleAuctions.test/SimpleAuctions.test.csproj
+          --no-build --configuration Release
+          --collect:"XPlat Code Coverage"
+          --logger "trx;LogFileName=test-results.trx"
+          --results-directory TestResults
+
+      # Gör en HTML rapport och en kort sammanfattning på körningens sida
+      - name: Rapport för kodtäckning
+        run: |
+          dotnet tool install -g dotnet-reportgenerator-globaltool
+          reportgenerator -reports:"TestResults/*/coverage.cobertura.xml" -targetdir:"TestResults/coverage-report" -reporttypes:"Html;MarkdownSummaryGithub"
+          cat TestResults/coverage-report/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publicera testresultat
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: testresultat
+          path: TestResults
+
+  # 2. Statisk kodanalys
+  static-analysis:
+    name: Statisk kodanalys (CodeQL)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
     steps:
       - name: Hämta koden
         uses: actions/checkout@v4
 
-      - name: Installera .NET 10
+      - name: Starta CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: csharp
+          build-mode: none
+
+      - name: Analysera koden
+        uses: github/codeql-action/analyze@v3
+
+  # 3. Driftsättning, bara vid push till main och bara om allt ovan är grönt
+  deploy:
+    name: Driftsätt till Azure
+    needs: [build-and-test, static-analysis]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: production
+      cancel-in-progress: false
+    steps:
+      - name: Hämta koden
+        uses: actions/checkout@v4
+
+      - name: Installera .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: "10.0.x"
+          dotnet-version: ${{ env.DOTNET_VERSION }}
 
-      - name: Bygg och kör tester
-        run: dotnet test SimpleAuctions.test/SimpleAuctions.test.csproj
+      - name: Bygg en release
+        run: dotnet publish SimpleAuctions.csproj --configuration Release --output publish
+
+      - name: Driftsätt
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ vars.AZURE_WEBAPP_NAME }}
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          package: publish
+
+      - name: Kontrollera health endpoint
+        run: |
+          url="${{ vars.AZURE_WEBAPP_URL }}/health"
+          for attempt in $(seq 1 12); do
+            code=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 10 "$url") || true
+            echo "Försök $attempt: HTTP $code"
+            if [ "$code" = "200" ]; then
+              echo "API:t och databasen svarar"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::API:t svarade inte med 200 på /health"
+          exit 1
