@@ -1,6 +1,8 @@
--- Kör med ett konto som får skapa databas/tabeller. Befintlig data raderas inte.
-CREATE DATABASE IF NOT EXISTS simple_auctions CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE simple_auctions;
+-- Skapar tabellerna i den databas du är ansluten till. Befintlig data raderas inte.
+-- Lokalt: skapa databasen först och välj den:
+--   CREATE DATABASE IF NOT EXISTS simple_auctions CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+--   USE simple_auctions;
+-- Molndatabasen (user07): kör bara det här skriptet, databasen är redan vald.
 
 CREATE TABLE IF NOT EXISTS users (
     id INT AUTO_INCREMENT PRIMARY KEY,
