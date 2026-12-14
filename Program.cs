@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Identity;
+using MySqlConnector;
 using SimpleAuctions.Endpoints;
 using SimpleAuctions.Models;
 using SimpleAuctions.Repositories;
@@ -30,6 +31,22 @@ var app = builder.Build();
 app.UseExceptionHandler();
 app.UseSession();
 app.MapGet("/", () => Results.Ok(new { message = "Simple Auctions API" }));
+
+// Används av pipelinen för att kontrollera att det driftsatta API:t och databasen fungerar
+app.MapGet("/health", async (IConfiguration configuration) =>
+{
+    try
+    {
+        await using var connection = new MySqlConnection(configuration.GetConnectionString("AuctionDatabase"));
+        await connection.OpenAsync();
+        return Results.Ok(new { status = "ok" });
+    }
+    catch (Exception)
+    {
+        return Results.Json(new { status = "database unavailable" }, statusCode: 503);
+    }
+});
+
 app.MapUserEndpoints();
 app.MapAuthEndpoints();
 app.MapAuctionEndpoints();
