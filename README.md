@@ -42,9 +42,6 @@ Kontrollera att API:t och databasen fungerar på [/health](https://simple-auctio
 Gratisnivån hos Render pausar tjänsten efter 15 minuter utan trafik, så första anropet efter en paus kan ta ungefär en minut.
 
 Startsidan svarar med
-API:t körs i Azure på [ADRESSEN].
-
-Kontrollera att det svarar genom att öppna adressen i webbläsaren. Svaret ska vara
 
 ```json
 { "message": "Simple Auctions API" }
@@ -96,15 +93,6 @@ dotnet test SimpleAuctions.test/SimpleAuctions.test.csproj
 
 Testerna är uppdelade så här.
 
-
-## Köra testerna
-
-```bash
-dotnet test SimpleAuctions.test/SimpleAuctions.test.csproj
-```
-
-Testerna är uppdelade så här.
-
 | Testfil | Vad den testar |
 | --- | --- |
 | `AuctionsRulesTests.cs` | Regler för att skapa auktion, belopp, starttid, sluttid och beskrivning |
@@ -113,8 +101,9 @@ Testerna är uppdelade så här.
 | `AuctionCreationServiceTests.cs` | Skapa auktion med fejkade repositories (NSubstitute), ny bil, återanvänd bil och 409 |
 | `RepositoryConfigurationTests.cs` | Att repositories kräver en connection string (NSubstitute) |
 | `BidRepositoryIntegrationTests.cs` | Budläggning mot en riktig testdatabas, statuskoder, att data sparas och förlängning |
+| `ApiIntegrationTests.cs` | Riktiga HTTP anrop mot hela API:t med WebApplicationFactory, inloggning, utloggning, auktioner, bud och nekad åtkomst |
 
-Alla tester utom integrationstesterna körs utan databas.
+Alla tester utom integrationstesterna och API testerna körs utan databas.
 
 ## Testdatabas och testdata
 
@@ -159,25 +148,6 @@ Pipelinen i `.github/workflows/main.yml` körs vid varje push och pull request m
 
 Hemligheter som lösenord, deploy hook och API nyckel ligger i GitHub Secrets och i Render, aldrig i koden. Mer finns i [docs/PIPELINE.md](docs/PIPELINE.md).
 
-
-Enhetstesterna behöver ingen databas.
-
-## Testdatabas och testdata
-
-[Fylls i när integrationstesterna är klara. Beskriv hur testdatabasen skapas, vilken testdata som används och hur den återställs.]
-
-Alla användare och bilar i testdata är påhittade.
-
-## CI/CD
-
-Pipelinen i `.github/workflows/main.yml` körs vid varje push och pull request mot `dev` och `main`.
-
-1. Bygger API:t och kör alla tester. Testresultaten sparas som artefakten `testresultat` på varje körning.
-2. Dependency gate stoppar leveransen om något paket har en känd sårbarhet med allvarlighetsgraden High eller Critical.
-3. CodeQL gör statisk kodanalys. Fynd visas under fliken Security.
-4. Vid push till `main`, och bara om allt ovan är grönt, driftsätts API:t i Azure och pipelinen kontrollerar att det svarar.
-
-Hemligheter som lösenord och publiceringsprofil ligger i GitHub Secrets och i Azure, aldrig i koden. Mer finns i [docs/PIPELINE.md](docs/PIPELINE.md).
 
 ## Endpoints
 
@@ -236,8 +206,8 @@ Alla tider anges i UTC enligt ISO 8601, till exempel `2030-01-03T12:00:00Z`. Bel
 
 ## Kända begränsningar och risker
 
-- Lista, filtrera och sortera auktioner, se egna auktioner och auktioner man budat på är inte färdigt. [Uppdatera när det är gjort]
-- Kolumnerna för admin och spärrad användare finns i databasen, men spärrning kontrolleras inte i koden ännu. [Uppdatera när det är gjort]
+- Lista, filtrera och sortera auktioner, se egna auktioner och auktioner man budat på är inte färdigt.
+- Kolumnerna för admin och spärrad användare finns i databasen, men spärrning kontrolleras inte i koden ännu.
 - Inloggningen saknar begränsning av antal försök, så ett lösenord kan gissas med många anrop.
 - Två auktioner för samma bil som skapas exakt samtidigt kan båda gå igenom, eftersom kontrollen och sparandet inte sker i samma transaktion.
 - Märke och modell har ingen längdkontroll i koden, men databasen tillåter bara 100 och 250 tecken.

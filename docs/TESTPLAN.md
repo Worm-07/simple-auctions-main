@@ -44,7 +44,11 @@ I pipelinen startas en tillfällig MySQL 8.4 databas som bara finns under körni
 Skriptet `Database/testdata.sql` används för manuell testning lokalt. De automatiska testerna har sin egen testdata, så att de inte beror på vad som finns i skriptet.
 
 ### Automatiska API tester
-Planeras med Postman och Newman i pipelinen. [Uppdatera när de finns.]
+API testerna finns i `ApiIntegrationTests.cs`. De startar hela API:t i minnet med WebApplicationFactory, kopplat till samma testdatabas som integrationstesterna, och skickar riktiga HTTP anrop. De kontrollerar statuskoder, svar och vad som sparas i databasen, och täcker registrering, inloggning, utloggning, skapa och visa auktion, bud samt att åtkomst nekas med 401 och 403 när den ska.
+
+Vi valde WebApplicationFactory i stället för Postman med Newman eftersom testerna då ligger i samma testprojekt, körs med samma `dotnet test` och använder testdatabasen som redan fanns i pipelinen. Postman används i stället för den manuella testningen.
+
+API testerna och integrationstesterna ligger i samma testsamling, `Database`. xUnit kör dem därför efter varandra, så att de inte raderar varandras testdata.
 
 ### Manuell och utforskande testning
 Görs med Postman och `Http/skapa-auktion.http`. Den hittar sådant som automatiska tester inte täcker, till exempel hur felmeddelanden ser ut och vad som händer med oväntade anrop. Se [TESTMANUS.md](TESTMANUS.md).
@@ -102,6 +106,5 @@ Regeldokumentets första version sa att en auktion har titel, beskrivning och ka
 - Inloggningen saknar begränsning av antal försök.
 - Kolumnen för spärrade användare finns, men spärrning kontrolleras inte i koden.
 - Sessioner sparas i serverns minne och försvinner när tjänsten startar om.
-- Bara `BidRepository` har integrationstester. `AuctionRepository`, `CarRepository` och `UserRepository` testas inte mot databasen.
-- Integrationstesterna delar samma testdatabas. Om fler testklasser mot databasen läggs till kan de krocka, eftersom xUnit kör testklasser parallellt. Då behöver parallell körning stängas av för dem.
+- Bara `BidRepository` har egna integrationstester. `AuctionRepository`, `CarRepository` och `UserRepository` testas mot databasen indirekt genom API testerna, men inte var för sig.
 - Gratisnivån hos Render pausar tjänsten efter 15 minuter utan trafik, så första anropet efter en paus tar ungefär en minut.
