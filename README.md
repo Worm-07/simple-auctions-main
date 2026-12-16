@@ -31,6 +31,17 @@ Mer dokumentation finns i mappen `docs`.
 
 ## Driftsatt API
 
+API:t körs på Render på <https://simple-auctions-main.onrender.com>.
+
+Kontrollera att API:t och databasen fungerar på [/health](https://simple-auctions-main.onrender.com/health), som ska svara
+
+```json
+{ "status": "ok" }
+```
+
+Gratisnivån hos Render pausar tjänsten efter 15 minuter utan trafik, så första anropet efter en paus kan ta ungefär en minut.
+
+Startsidan svarar med
 API:t körs i Azure på [ADRESSEN].
 
 Kontrollera att det svarar genom att öppna adressen i webbläsaren. Svaret ska vara
@@ -85,6 +96,15 @@ dotnet test SimpleAuctions.test/SimpleAuctions.test.csproj
 
 Testerna är uppdelade så här.
 
+
+## Köra testerna
+
+```bash
+dotnet test SimpleAuctions.test/SimpleAuctions.test.csproj
+```
+
+Testerna är uppdelade så här.
+
 | Testfil | Vad den testar |
 | --- | --- |
 | `AuctionsRulesTests.cs` | Regler för att skapa auktion, belopp, starttid, sluttid och beskrivning |
@@ -92,6 +112,53 @@ Testerna är uppdelade så här.
 | `BidRulesTests.cs` | Budregler, minsta höjning, säljare och ledande budgivare, öppettider och förlängning |
 | `AuctionCreationServiceTests.cs` | Skapa auktion med fejkade repositories (NSubstitute), ny bil, återanvänd bil och 409 |
 | `RepositoryConfigurationTests.cs` | Att repositories kräver en connection string (NSubstitute) |
+| `BidRepositoryIntegrationTests.cs` | Budläggning mot en riktig testdatabas, statuskoder, att data sparas och förlängning |
+
+Alla tester utom integrationstesterna körs utan databas.
+
+## Testdatabas och testdata
+
+Integrationstesterna körs mot en egen testdatabas, aldrig mot den riktiga. Som skydd vägrar de köra om databasens namn inte slutar på `_test`.
+
+1. Skapa en tom testdatabas i din SQL klient.
+
+```sql
+CREATE DATABASE simple_auctions_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
+
+2. Sätt miljövariabeln `TEST_DB_CONNECTION` innan du kör testerna. I PowerShell
+
+```powershell
+$env:TEST_DB_CONNECTION = "Server=localhost;Port=3306;Database=simple_auctions_test;User ID=root;Password=ditt-losenord;"
+```
+
+3. Kör testerna som vanligt.
+
+Testerna skapar själva tabellerna från `Database/script.sql` och ersätter all data med känd testdata före varje test. Därför börjar varje test från samma läge.
+
+Utan `TEST_DB_CONNECTION` misslyckas integrationstesterna, medan övriga tester går. Vill du bara köra testerna som inte behöver databas
+
+```bash
+dotnet test SimpleAuctions.test/SimpleAuctions.test.csproj --filter "FullyQualifiedName!~Integration"
+```
+
+I pipelinen startas en tillfällig MySQL databas automatiskt, så där körs alla tester.
+
+För manuell testning finns `Database/testdata.sql` med påhittade användare, bilar och auktioner. Skriptet raderar all befintlig data i tabellerna, så kör det bara mot en databas för utveckling. Alla testanvändare har lösenordet `Test1234!`.
+
+Alla användare och bilar i testdata är påhittade.
+
+## CI/CD
+
+Pipelinen i `.github/workflows/main.yml` körs vid varje push och pull request mot `dev` och `main`.
+
+1. Bygger API:t och kör alla tester. Testresultaten sparas som artefakten `testresultat` på varje körning.
+2. Dependency gate stoppar leveransen om något paket har en känd sårbarhet med allvarlighetsgraden High eller Critical.
+3. CodeQL gör statisk kodanalys. Fynd visas under fliken Security.
+4. Vid push till `main`, och bara om allt ovan är grönt, driftsätts API:t på Render och pipelinen kontrollerar att det svarar på `/health`.
+
+Hemligheter som lösenord, deploy hook och API nyckel ligger i GitHub Secrets och i Render, aldrig i koden. Mer finns i [docs/PIPELINE.md](docs/PIPELINE.md).
+
 
 Enhetstesterna behöver ingen databas.
 
