@@ -1,0 +1,10 @@
+**/bin
+**/obj
+.git
+.github
+SimpleAuctions.test
+Http
+postman
+.postman
+tdd_*
+klara_filer

@@ -42,6 +42,9 @@ Kontrollera att API:t och databasen fungerar på [/health](https://simple-auctio
 Gratisnivån hos Render pausar tjänsten efter 15 minuter utan trafik, så första anropet efter en paus kan ta ungefär en minut.
 
 Startsidan svarar med
+API:t körs i Azure på [ADRESSEN].
+
+Kontrollera att det svarar genom att öppna adressen i webbläsaren. Svaret ska vara
 
 ```json
 { "message": "Simple Auctions API" }
@@ -84,6 +87,15 @@ dotnet run
 ```
 
 API:t svarar nu på `http://localhost:5000`. Färdiga anrop att prova finns i `Http/skapa-auktion.http`.
+
+## Köra testerna
+
+```bash
+dotnet test SimpleAuctions.test/SimpleAuctions.test.csproj
+```
+
+Testerna är uppdelade så här.
+
 
 ## Köra testerna
 
@@ -146,6 +158,26 @@ Pipelinen i `.github/workflows/main.yml` körs vid varje push och pull request m
 4. Vid push till `main`, och bara om allt ovan är grönt, driftsätts API:t på Render och pipelinen kontrollerar att det svarar på `/health`.
 
 Hemligheter som lösenord, deploy hook och API nyckel ligger i GitHub Secrets och i Render, aldrig i koden. Mer finns i [docs/PIPELINE.md](docs/PIPELINE.md).
+
+
+Enhetstesterna behöver ingen databas.
+
+## Testdatabas och testdata
+
+[Fylls i när integrationstesterna är klara. Beskriv hur testdatabasen skapas, vilken testdata som används och hur den återställs.]
+
+Alla användare och bilar i testdata är påhittade.
+
+## CI/CD
+
+Pipelinen i `.github/workflows/main.yml` körs vid varje push och pull request mot `dev` och `main`.
+
+1. Bygger API:t och kör alla tester. Testresultaten sparas som artefakten `testresultat` på varje körning.
+2. Dependency gate stoppar leveransen om något paket har en känd sårbarhet med allvarlighetsgraden High eller Critical.
+3. CodeQL gör statisk kodanalys. Fynd visas under fliken Security.
+4. Vid push till `main`, och bara om allt ovan är grönt, driftsätts API:t i Azure och pipelinen kontrollerar att det svarar.
+
+Hemligheter som lösenord och publiceringsprofil ligger i GitHub Secrets och i Azure, aldrig i koden. Mer finns i [docs/PIPELINE.md](docs/PIPELINE.md).
 
 ## Endpoints
 
