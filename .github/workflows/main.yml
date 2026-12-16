@@ -20,6 +20,19 @@ jobs:
   build-and-test:
     name: Bygg, kontrollera och testa
     runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: testpass
+          MYSQL_DATABASE: simple_auctions_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -ptestpass"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
     steps:
       - name: Hämta koden
         uses: actions/checkout@v4
@@ -64,6 +77,8 @@ jobs:
           fi
 
       - name: Kör tester
+        env:
+          TEST_DB_CONNECTION: "Server=127.0.0.1;Port=3306;Database=simple_auctions_test;User ID=root;Password=testpass;"
         run: >
           dotnet test SimpleAuctions.test/SimpleAuctions.test.csproj
           --no-build --configuration Release
