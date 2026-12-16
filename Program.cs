@@ -53,3 +53,6 @@ app.MapAuctionEndpoints();
 app.MapBidEndpoints();
 app.MapCarEndpoints();
 app.Run();
+
+// Gör Program synlig för testprojektet, så att WebApplicationFactory kan starta API:t i testerna
+public partial class Program { }

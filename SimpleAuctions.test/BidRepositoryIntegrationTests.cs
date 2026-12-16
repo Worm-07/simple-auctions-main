@@ -4,6 +4,7 @@ using SimpleAuctions.Repositories;
 
 namespace SimpleAuctions.Tests;
 
+[Collection("Database")]
 public class BidRepositoryIntegrationTests : IAsyncLifetime
 {
     public async Task InitializeAsync()
