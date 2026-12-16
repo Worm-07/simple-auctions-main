@@ -16,7 +16,7 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: true
 
 jobs:
-  # 1. Formatering, bygge, dependency gate och tester
+  # 1. Formatering, bygge, dependency gate, tester och Docker
   build-and-test:
     name: Bygg, kontrollera och testa
     runs-on: ubuntu-latest
@@ -71,7 +71,6 @@ jobs:
           --logger "trx;LogFileName=test-results.trx"
           --results-directory TestResults
 
-      # Gör en HTML rapport och en kort sammanfattning på körningens sida
       - name: Rapport för kodtäckning
         run: |
           dotnet tool install -g dotnet-reportgenerator-globaltool
@@ -84,6 +83,10 @@ jobs:
         with:
           name: testresultat
           path: TestResults
+
+      # Samma Dockerfile som Render använder, så att fel upptäcks före driftsättning
+      - name: Bygg Docker image
+        run: docker build --tag simple-auctions:ci .
 
   # 2. Statisk kodanalys
   static-analysis:
@@ -106,9 +109,9 @@ jobs:
       - name: Analysera koden
         uses: github/codeql-action/analyze@v3
 
-  # 3. Driftsättning, bara vid push till main och bara om allt ovan är grönt
+  # 3. Driftsättning till Render, bara vid push till main och bara om allt ovan är grönt
   deploy:
-    name: Driftsätt till Azure
+    name: Driftsätt till Render
     needs: [build-and-test, static-analysis]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -117,29 +120,51 @@ jobs:
       group: production
       cancel-in-progress: false
     steps:
-      - name: Hämta koden
-        uses: actions/checkout@v4
+      # Startar en driftsättning av exakt den commit som pipelinen har testat
+      - name: Starta driftsättning hos Render
+        id: deploy
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          response=$(curl --fail --silent --show-error --max-time 30 --request POST "${DEPLOY_HOOK_URL}&ref=${GITHUB_SHA}")
+          deploy_id=$(echo "$response" | jq -r '.deploy.id // empty')
+          if [ -z "$deploy_id" ]; then
+            echo "::error::Render svarade utan id för driftsättningen"
+            exit 1
+          fi
+          echo "Driftsättning startad med id $deploy_id"
+          echo "deploy_id=$deploy_id" >> "$GITHUB_OUTPUT"
 
-      - name: Installera .NET
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: ${{ env.DOTNET_VERSION }}
-
-      - name: Bygg en release
-        run: dotnet publish SimpleAuctions.csproj --configuration Release --output publish
-
-      - name: Driftsätt
-        uses: azure/webapps-deploy@v3
-        with:
-          app-name: ${{ vars.AZURE_WEBAPP_NAME }}
-          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
-          package: publish
+      # Frågar Render tills den nya versionen är igång eller har misslyckats
+      - name: Vänta tills den nya versionen är live
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}
+          DEPLOY_ID: ${{ steps.deploy.outputs.deploy_id }}
+        run: |
+          for attempt in $(seq 1 60); do
+            status=$(curl --fail --silent --show-error --max-time 15 \
+              --header "Authorization: Bearer $RENDER_API_KEY" \
+              "https://api.render.com/v1/services/$SERVICE_ID/deploys/$DEPLOY_ID" | jq -r '.status')
+            echo "Försök $attempt: $status"
+            case "$status" in
+              live)
+                echo "Den nya versionen är live"
+                exit 0 ;;
+              build_failed|update_failed|pre_deploy_failed|canceled|deactivated)
+                echo "::error::Driftsättningen misslyckades med status $status"
+                exit 1 ;;
+            esac
+            sleep 15
+          done
+          echo "::error::Driftsättningen blev inte klar inom 15 minuter"
+          exit 1
 
       - name: Kontrollera health endpoint
         run: |
-          url="${{ vars.AZURE_WEBAPP_URL }}/health"
+          url="${{ vars.API_URL }}/health"
           for attempt in $(seq 1 12); do
-            code=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 10 "$url") || true
+            code=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 30 "$url") || true
             echo "Försök $attempt: HTTP $code"
             if [ "$code" = "200" ]; then
               echo "API:t och databasen svarar"
