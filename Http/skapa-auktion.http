@@ -1,0 +1,53 @@
+### Registrera
+POST http://localhost:5000/api/users
+Content-Type: application/json
+
+{ "firstName": "Test", "lastName": "Säljare", "email": "saljare@example.test", "password": "DemoPassword123!" }
+
+### Logga in
+POST http://localhost:5000/api/auth/login
+Content-Type: application/json
+
+{ "email": "saljare@example.test", "password": "DemoPassword123!" }
+
+### Ny bil och auktion, förväntat 201 med titeln Volvo V70 2012
+POST http://localhost:5000/api/auctions
+Content-Type: application/json
+
+{ "car": { "brand": "Volvo", "model": "V70", "year": 2012, "mileage": 15000, "fuelType": "Diesel", "transmission": "Automat", "horsePower": 181, "color": "Svart", "regNumber": "abc 123" }, "description": "Välskött bil", "startPrice": 50000 }
+
+### Samma bil igen medan första auktionen pågår, förväntat 409
+POST http://localhost:5000/api/auctions
+Content-Type: application/json
+
+{ "car": { "brand": "Volvo", "model": "V70", "year": 2012, "mileage": 15000, "fuelType": "Diesel", "transmission": "Automat", "horsePower": 181, "regNumber": "ABC123" }, "startPrice": 50000 }
+
+### Ogiltigt registreringsnummer, förväntat 400
+POST http://localhost:5000/api/auctions
+Content-Type: application/json
+
+{ "car": { "brand": "Saab", "model": "900", "year": 1990, "mileage": 30000, "fuelType": "Bensin", "transmission": "Manuell", "horsePower": 130, "regNumber": "AB1234" }, "startPrice": 20000 }
+
+### Okänt bränsle, förväntat 400
+POST http://localhost:5000/api/auctions
+Content-Type: application/json
+
+{ "car": { "brand": "Saab", "model": "900", "year": 1990, "mileage": 30000, "fuelType": "Etanol", "transmission": "Manuell", "horsePower": 130, "regNumber": "DEF456" }, "startPrice": 20000 }
+
+### Startpris med decimaler, förväntat 400
+POST http://localhost:5000/api/auctions
+Content-Type: application/json
+
+{ "car": { "brand": "Saab", "model": "900", "year": 1990, "mileage": 30000, "fuelType": "Bensin", "transmission": "Manuell", "horsePower": 130, "regNumber": "GHI789" }, "startPrice": 55.5 }
+
+### Visa auktion 1 med titel och bil
+GET http://localhost:5000/api/auctions/1
+
+### Logga ut
+DELETE http://localhost:5000/api/auth/login
+
+### Skapa auktion utloggad, förväntat 401
+POST http://localhost:5000/api/auctions
+Content-Type: application/json
+
+{ "car": { "brand": "Volvo", "model": "V70", "year": 2012, "mileage": 15000, "fuelType": "Diesel", "transmission": "Automat", "horsePower": 181, "regNumber": "JKL012" }, "startPrice": 50000 }

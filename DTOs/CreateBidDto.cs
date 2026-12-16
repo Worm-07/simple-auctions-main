@@ -1,3 +1,3 @@
 namespace SimpleAuctions.DTOs;
 
-public record CreateBidDto(decimal Amount);
+public record CreateBidDto(long Amount);

@@ -18,9 +18,13 @@ public static class BidEndpoints
             int? buyerId = context.Session.GetInt32("UserId");
             if (buyerId is null) return Results.Unauthorized();
             var result = await repository.Create(id, data.Amount, buyerId.Value);
-            if (!result.Found) return Results.NotFound();
-            if (result.Error is not null) return Results.BadRequest(new { message = result.Error });
-            return Results.Created($"/api/auctions/{id}/bids", result.Bid);
+            return result.Status switch
+            {
+                404 => Results.NotFound(),
+                403 => Results.Json(new { message = result.Error }, statusCode: 403),
+                400 => Results.BadRequest(new { message = result.Error }),
+                _ => Results.Created($"/api/auctions/{id}/bids", result.Bid)
+            };
         });
     }
 }

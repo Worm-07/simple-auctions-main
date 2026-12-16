@@ -1,5 +1,6 @@
 using SimpleAuctions.DTOs;
 using SimpleAuctions.Repositories;
+using SimpleAuctions.Services;
 
 namespace SimpleAuctions.Endpoints;
 
@@ -9,30 +10,43 @@ public static class AuctionEndpoints
     {
         var group = app.MapGroup("/api/auctions");
         group.MapGet("", async (AuctionRepository repository) => Results.Ok(await repository.GetAll()));
-        group.MapGet("/{id:int}", async (int id, AuctionRepository auctions, BidRepository bids) =>
+        group.MapGet("/{id:int}", async (int id, AuctionRepository auctions, BidRepository bids,
+            CarRepository cars, TimeProvider clock) =>
         {
             var auction = await auctions.GetById(id);
             if (auction is null) return Results.NotFound();
+            var car = await cars.GetById(auction.CarId);
             var history = await bids.GetByAuction(id);
-            bool ended = DateTimeOffset.UtcNow >= auction.EndTime;
+            bool ended = clock.GetUtcNow() >= auction.EndTime;
             var highest = history.FirstOrDefault();
             return Results.Ok(new
             {
-                auction.Id, auction.Name, auction.EndTime, auction.SellerId,
-                ended, currentPrice = highest?.Amount,
+                auction.Id,
+                title = car?.Title,
+                car,
+                auction.Description,
+                auction.SellerId,
+                auction.StartPrice,
+                auction.MinimumBidIncrement,
+                auction.StartTime,
+                auction.EndTime,
+                ended,
+                currentPrice = highest?.Amount,
                 winnerId = ended ? highest?.BuyerId : null,
                 bids = history
             });
         });
-        group.MapPost("", async (CreateAuctionDto data, HttpContext context, AuctionRepository repository) =>
+        group.MapPost("", async (CreateAuctionDto data, HttpContext context, AuctionCreationService service) =>
         {
             int? sellerId = context.Session.GetInt32("UserId");
             if (sellerId is null) return Results.Unauthorized();
-            if (string.IsNullOrWhiteSpace(data.Name) || data.Name.Trim().Length > 200
-                || data.EndTime <= DateTimeOffset.UtcNow || data.EndTime.Year < 1000)
-                return Results.BadRequest(new { message = "Name (1–200 characters) and a future endTime are required." });
-            var auction = await repository.Create(data.Name.Trim(), data.EndTime, sellerId.Value);
-            return Results.Created($"/api/auctions/{auction.Id}", auction);
+            var result = await service.Create(data, sellerId.Value);
+            return result.Status switch
+            {
+                CreateAuctionStatus.Created => Results.Created($"/api/auctions/{result.Auction!.Id}", result.Auction),
+                CreateAuctionStatus.Conflict => Results.Conflict(new { message = result.Error }),
+                _ => Results.BadRequest(new { message = result.Error })
+            };
         });
     }
 }

@@ -8,4 +8,9 @@
   <ItemGroup>
     <PackageReference Include="MySqlConnector" Version="3.0.0" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Remove="SimpleAuctions.test/**" />
+    <Content Remove="SimpleAuctions.test/**" />
+    <None Remove="SimpleAuctions.test/**" />
+  </ItemGroup>
 </Project>
