@@ -1,92 +1,187 @@
-# Simple Auctions
+# Bilauktion
 
-En liten startpunkt för kursprojektet i **Test, integration, leverans**. C#/.NET 10 Minimal API, MySQL och explicita SQL-frågor med MySqlConnector. Strukturen följer [MovieAPI](https://github.com/no92one/MovieAPI) och kursguiderna om REST och sessionsinloggning.
+Ett REST API för bilauktioner byggt i C# och .NET 10 med en MySQL databas. Projektet är gjort i kursen Test, integration, leverans (MAI26MA) och utgår från lärarens [simple-auctions](https://github.com/WeeHorse/simple-auctions).
 
-## Kom igång
+En säljare lägger upp en bil med startpris och sluttid. Inloggade användare lägger bud, och den som har högsta budet när tiden går ut vinner. Kommer ett bud in under den sista minuten förlängs auktionen med en minut, så att ingen kan vinna genom att buda i sista sekunden.
 
-Du behöver .NET 10 SDK och MySQL 8.0.16 eller senare (exempelvis MySQL 8.4).
+Fokus i projektet ligger på testning, kvalitetssäkring och automatisk leverans, inte på antal funktioner.
 
-1. Klona repositoryt och gå till projektmappen.
-2. Kör `Database/script.sql` i din SQL-klient. Skriptet skapar databas och tabeller utan att radera befintlig data.
-3. Skapa ett separat databaskonto. Kör med ett administratörskonto och välj ett eget lösenord:
+## Innehåll
+
+- [Driftsatt API](#driftsatt-api)
+- [Det här behöver du](#det-här-behöver-du)
+- [Starta API:t lokalt](#starta-apit-lokalt)
+- [Köra testerna](#köra-testerna)
+- [Testdatabas och testdata](#testdatabas-och-testdata)
+- [CI/CD](#cicd)
+- [Endpoints](#endpoints)
+- [Projektstruktur](#projektstruktur)
+- [Kända begränsningar och risker](#kända-begränsningar-och-risker)
+- [Gruppen](#gruppen)
+
+Mer dokumentation finns i mappen `docs`.
+
+| Fil | Innehåll |
+| --- | --- |
+| [docs/REGLER.md](docs/REGLER.md) | Auktionsregler, gränsfall och beslut |
+| [docs/TESTPLAN.md](docs/TESTPLAN.md) | Teststrategi, risker, resultat och avvikelser |
+| [docs/TESTMANUS.md](docs/TESTMANUS.md) | Manuella testmanus med förväntade och faktiska resultat |
+| [docs/PIPELINE.md](docs/PIPELINE.md) | Pipelinen, dependency gate, driftsättning och säkerhet |
+| [docs/ARBETSFORDELNING.md](docs/ARBETSFORDELNING.md) | Vem som gjort vad och hur AI använts |
+
+## Driftsatt API
+
+API:t körs i Azure på [ADRESSEN].
+
+Kontrollera att det svarar genom att öppna adressen i webbläsaren. Svaret ska vara
+
+```json
+{ "message": "Simple Auctions API" }
+```
+
+## Det här behöver du
+
+- .NET 10 SDK
+- MySQL 8.0.16 eller senare
+- Ett API testverktyg, till exempel Postman eller tillägget REST Client i VS Code
+
+## Starta API:t lokalt
+
+1. Klona repot och gå till mappen.
+
+```bash
+git clone https://github.com/Worm-07/simple-auctions-main.git
+cd simple-auctions-main
+```
+
+2. Kör `Database/script.sql` i din SQL klient. Skriptet skapar databasen `simple_auctions` och alla tabeller utan att radera befintlig data.
+
+3. Skapa ett eget databaskonto för API:t. Kör med ett administratörskonto och välj ett eget lösenord.
 
 ```sql
 CREATE USER 'auctionuser'@'localhost' IDENTIFIED BY 'byt-till-eget-losenord';
 GRANT SELECT, INSERT, UPDATE, DELETE ON simple_auctions.* TO 'auctionuser'@'localhost';
 ```
 
-Anpassa host om MySQL körs i exempelvis Docker.
-
-4. Konfigurera lokal anslutning från projektmappen:
+4. Spara anslutningen som en user secret, så att lösenordet aldrig hamnar i koden.
 
 ```bash
 dotnet user-secrets set "ConnectionStrings:AuctionDatabase" "Server=localhost;Port=3306;Database=simple_auctions;User ID=auctionuser;Password=byt-till-eget-losenord;"
+```
+
+5. Starta API:t.
+
+```bash
 dotnet run
 ```
 
-API:et kör på `http://localhost:5000` med den medföljande utvecklingsprofilen. Konfiguration kan också ges med miljövariabeln `ConnectionStrings__AuctionDatabase`. Inga riktiga anslutningsuppgifter ska checkas in.
+API:t svarar nu på `http://localhost:5000`. Färdiga anrop att prova finns i `Http/skapa-auktion.http`.
 
-## Struktur
+## Köra testerna
 
-| Del | Ansvar |
+```bash
+dotnet test SimpleAuctions.test/SimpleAuctions.test.csproj
+```
+
+Testerna är uppdelade så här.
+
+| Testfil | Vad den testar |
 | --- | --- |
-| `Program.cs` | Konfiguration, DI, session och registrering av endpoints |
-| `Models/` | User, Auction och Bid som records |
-| `DTOs/` | Data in till API:et och användarsvar utan lösenordshash |
-| `Endpoints/` | HTTP, session, grundvalidering och svar |
-| `Repositories/` | Parameteriserad SQL och mappning från MySQL |
-| `Rules/BidRules.cs` | Budregler som kan testas utan databas |
-| `Database/script.sql` | Databas och tre tabeller |
+| `AuctionsRulesTests.cs` | Regler för att skapa auktion, belopp, starttid, sluttid och beskrivning |
+| `CarRulesTests.cs` | Regler för bilar, registreringsnummer, årsmodell, bränsle och växellåda |
+| `BidRulesTests.cs` | Budregler, minsta höjning, säljare och ledande budgivare, öppettider och förlängning |
+| `AuctionCreationServiceTests.cs` | Skapa auktion med fejkade repositories (NSubstitute), ny bil, återanvänd bil och 409 |
+| `RepositoryConfigurationTests.cs` | Att repositories kräver en connection string (NSubstitute) |
 
-En budläggning går från endpoint till BidRepository, som kontrollerar att auktionen finns, anropar `BidRules.Validate(amount)` och sparar budet. Budreglerna är avsiktligt ofullständiga: studenterna ska undersöka och vidareutveckla dem.
+Enhetstesterna behöver ingen databas.
 
-## Databas och regler
+## Testdatabas och testdata
 
-| Tabell | Kolumner |
-| --- | --- |
-| users | id, email (unik), password_hash |
-| auctions | id, name, end_time, seller_id |
-| bids | id, amount, time, buyer_id, auction_id |
+[Fylls i när integrationstesterna är klara. Beskriv hur testdatabasen skapas, vilken testdata som används och hur den återställs.]
 
-- Auktioner startar direkt och måste ha namn och en framtida sluttid.
-- Budregel att beloppet får ha högst två decimaler.
-- Inloggning krävs för att skapa auktioner och bud.
-- Alla tider lagras i UTC. Skicka `endTime` som ISO 8601 med `Z` eller explicit offset.
-- Säljare och köpare tas från sessionen. Budets tid sätts av servern.
-- Auktionens status härleds från tiden.
-- Det finns inga startpriser, reservationspriser, dolda bud, adminroller, ändrings-/raderingsfunktioner eller alternativa auktionstyper.
+Alla användare och bilar i testdata är påhittade.
 
-`GET /api/auctions/{id}` visar även `ended`, `currentPrice`, `winnerId` och `bids`. Pris är `null` före första budet och vinnare är `null` före avslut eller om bud saknas. Dessa värden lagras inte separat.
+## CI/CD
+
+Pipelinen i `.github/workflows/main.yml` körs vid varje push och pull request mot `dev` och `main`.
+
+1. Bygger API:t och kör alla tester. Testresultaten sparas som artefakten `testresultat` på varje körning.
+2. Dependency gate stoppar leveransen om något paket har en känd sårbarhet med allvarlighetsgraden High eller Critical.
+3. CodeQL gör statisk kodanalys. Fynd visas under fliken Security.
+4. Vid push till `main`, och bara om allt ovan är grönt, driftsätts API:t i Azure och pipelinen kontrollerar att det svarar.
+
+Hemligheter som lösenord och publiceringsprofil ligger i GitHub Secrets och i Azure, aldrig i koden. Mer finns i [docs/PIPELINE.md](docs/PIPELINE.md).
 
 ## Endpoints
 
-| Metod | URL | Funktion |
-| --- | --- | --- |
-| POST | /api/users | Registrera användare |
-| GET | /api/users/{id} | Visa egen användare (inloggning krävs) |
-| POST | /api/auth/login | Logga in |
-| GET | /api/auth/login | Kontrollera inloggning |
-| DELETE | /api/auth/login | Logga ut |
-| GET | /api/auctions | Lista auktioner |
-| GET | /api/auctions/{id} | Visa auktion, bud och resultat |
-| POST | /api/auctions | Skapa auktion |
-| GET | /api/auctions/{id}/bids | Visa öppna bud |
-| POST | /api/auctions/{id}/bids | Lägg bud |
+| Metod | URL | Funktion | Inloggning |
+| --- | --- | --- | --- |
+| POST | /api/users | Registrera användare | Nej |
+| GET | /api/users/{id} | Visa egen användare | Ja |
+| POST | /api/auth/login | Logga in | Nej |
+| GET | /api/auth/login | Kontrollera inloggning | Ja |
+| DELETE | /api/auth/login | Logga ut | Ja |
+| GET | /api/auctions | Lista auktioner | Nej |
+| GET | /api/auctions/{id} | Visa auktion med bil, bud och resultat | Nej |
+| POST | /api/auctions | Skapa auktion med bil | Ja |
+| GET | /api/auctions/{id}/bids | Visa bud på en auktion | Nej |
+| POST | /api/auctions/{id}/bids | Lägg bud | Ja |
+| GET | /api/cars | Lista bilar | Nej |
 
-Exempel på request bodies:
-
-```json
-{ "email": "seller@example.test", "password": "DemoPassword123!" }
-```
-
-Samma format används för registrering och inloggning.
+Exempel på att skapa en auktion.
 
 ```json
-{ "name": "En gammal synt", "endTime": "2030-01-01T12:00:00Z" }
+{
+  "car": {
+    "brand": "Volvo",
+    "model": "V70",
+    "year": 2012,
+    "mileage": 15000,
+    "fuelType": "Diesel",
+    "transmission": "Automat",
+    "horsePower": 181,
+    "color": "Svart",
+    "regNumber": "ABC123"
+  },
+  "description": "Välskött bil med servicebok",
+  "startPrice": 50000,
+  "minimumBidIncrement": 500,
+  "endTime": "2030-01-03T12:00:00Z"
+}
 ```
 
-## Avgränsning
+Alla tider anges i UTC enligt ISO 8601, till exempel `2030-01-03T12:00:00Z`. Belopp anges i hela kronor.
 
-Sessionsinloggningen följer kursens pedagogiska exempel med `HttpContext.Session`. Lösenord hashats med ASP.NET Cores `PasswordHasher`, och hash returneras aldrig till klienten. Sessioner finns i processens minne, försvinner vid omstart och delas inte mellan instanser. Produktionsläge kräver HTTPS för cookien. Produktionsautentisering, sessionsrotation, CSRF-skydd och inloggningsbegränsning behöver behandlas före verklig användning. 
+## Projektstruktur
 
-Vidareutveckla startpunkten med testning, dokumentation och små funktionella steg enligt projektuppgiften.
+| Mapp eller fil | Ansvar |
+| --- | --- |
+| `Program.cs` | Konfiguration, dependency injection, session och endpoints |
+| `Endpoints/` | Tar emot anrop, kontrollerar inloggning och skickar svar |
+| `Services/` | Logik som kombinerar flera repositories, till exempel att skapa en auktion med bil |
+| `Rules/` | Regler för auktioner, bilar och bud som kan testas utan databas |
+| `Repositories/` | SQL frågor mot MySQL |
+| `Models/` och `DTOs/` | Data i systemet och data in och ut ur API:t |
+| `Database/script.sql` | Skapar databasen och tabellerna |
+| `SimpleAuctions.test/` | Automatiska tester |
+| `Http/` | Färdiga anrop för manuell testning |
+| `docs/` | Dokumentation |
+
+## Kända begränsningar och risker
+
+- Lista, filtrera och sortera auktioner, se egna auktioner och auktioner man budat på är inte färdigt. [Uppdatera när det är gjort]
+- Kolumnerna för admin och spärrad användare finns i databasen, men spärrning kontrolleras inte i koden ännu. [Uppdatera när det är gjort]
+- Inloggningen saknar begränsning av antal försök, så ett lösenord kan gissas med många anrop.
+- Två auktioner för samma bil som skapas exakt samtidigt kan båda gå igenom, eftersom kontrollen och sparandet inte sker i samma transaktion.
+- Märke och modell har ingen längdkontroll i koden, men databasen tillåter bara 100 och 250 tecken.
+- Sessioner sparas i serverns minne och försvinner när API:t startas om.
+
+Fler risker och hur de testas finns i [docs/TESTPLAN.md](docs/TESTPLAN.md).
+
+## Gruppen
+
+| Namn | GitHub |
+| --- | --- |
+| Andreas Ackovski | BlizzyGlizzy4 |
+| Emil Chau | Worm-07 |
+| Tung | ?? |
