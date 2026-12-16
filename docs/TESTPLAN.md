@@ -25,6 +25,8 @@ Testar logik som beror på databasen genom att ersätta repositories med fejkade
 ### Manuell och utforskande testning
 Görs med Postman och `Http/skapa-auktion.http`. Den hittar sådant som automatiska tester inte täcker, till exempel hur felmeddelanden ser ut och vad som händer med oväntade anrop. Se [TESTMANUS.md](TESTMANUS.md).
 
+API testerna finns i `ApiIntegrationTests.cs`. De startar hela API:t i minnet med WebApplicationFactory, kopplat till samma testdatabas som integrationstesterna, och skickar riktiga HTTP anrop. De kontrollerar statuskoder, svar och vad som sparas i databasen, och täcker registrering, inloggning, utloggning, skapa och visa auktion, bud samt att åtkomst nekas med 401 och 403 när den ska. Vi valde WebApplicationFactory i stället för Postman med Newman eftersom testerna då ligger i samma testprojekt, körs med samma `dotnet test` och använder testdatabasen som redan fanns i pipelinen. Postman används i stället för den manuella testningen.
+
 ### Testtekniker
 - Ekvivalensklasser, till exempel giltiga och ogiltiga bränslen och registreringsnummer.
 - Gränsvärden, till exempel sluttid på 3599, 3600, 604800 och 604801 sekunder, årsmodell 1885, 1886 och nästa år, och belopp 10 000 000 och 10 000 001.
