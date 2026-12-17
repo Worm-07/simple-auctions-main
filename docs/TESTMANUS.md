@@ -43,10 +43,8 @@ Här görs bara några få kontroller som visar att leveransen fungerar. Den utf
 
 | ID | Steg | Förväntat | Faktiskt | Status |
 | --- | --- | --- | --- | --- |
-| R1 | Öppna adressen | `{"message":"Simple Auctions API"}` | | |
-| R2 | Öppna adressen följt av /health | `{"status":"ok"}` | | |
-| R3 | GET /api/auctions | 200 och en lista | | |
-| R4 | POST /api/auctions utan att vara inloggad | 401 | | |
-| R5 | Registrera en påhittad användare, logga in och skapa en auktion | 201 | | |
-
-
+| R1 | Öppna adressen | `{"message":"Simple Auctions API"}` | `{"message":"Simple Auctions API"}` | Godkänd |
+| R2 | Öppna adressen följt av /health | `{"status":"ok"}` | `{"status":"ok"}` | Godkänd |
+| R3 | GET /api/auctions | 200 och en lista | 200, lista med X auktioner | Godkänd |
+| R4 | POST /api/auctions utan att vara inloggad | 401 | 401 | Godkänd |
+| R5 | Registrera en påhittad användare, logga in och skapa en auktion | 201 | 201, 200 OK, 201 Created | Godkänd |
